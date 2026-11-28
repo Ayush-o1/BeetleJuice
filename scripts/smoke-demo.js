@@ -81,20 +81,29 @@ function expect(cond, msg) { if (!cond) throw new Error(msg); }
     return `analyst signed in as ${alogin.body.data.user.displayName}`;
   });
 
-  // Reconciliation with a fresh synthetic scenario whose outcome was constructed when it was generated.
-  const dir = path.join(__dirname, '..', 'demo-data', 'scenarios', 'missing-settlements');
-  const expected = JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'utf8'));
+  // Reconciliation with a fresh synthetic scenario whose outcome was constructed when it was generated. Identical files
+  // are refused as duplicates (409), so take the first committed scenario not yet uploaded since the last rebuild.
+  const scenariosDir = path.join(__dirname, '..', 'demo-data', 'scenarios');
   const stamp = Date.now().toString(36);
-  let runId;
+  let runId; let expected; let scenario;
   await check('upload a ledger and a settlement file; both validate', async () => {
-    const up = (kind, file) => analyst.req('POST', `/api/sources/${kind}`, { raw: fs.readFileSync(path.join(dir, file)), headers: { 'content-type': 'text/csv', 'x-filename': encodeURIComponent(`smoke-${stamp}-${file}`) } });
-    const l = await up('ledger', 'ledger.csv'); const s = await up('settlement', 'settlement.csv');
-    expect([201, 409].includes(l.status) && [201, 409].includes(s.status), `uploads ${l.status}/${s.status}: ${JSON.stringify(l.body?.error || s.body?.error)}`);
-    expect(l.status === 201, 'ledger file was already uploaded today (409); the next daily rebuild clears it');
-    expect(l.body.data.file.acceptedRows === expected.ledgerRows.accepted, `ledger accepted ${l.body.data.file.acceptedRows}`);
-    const run = await analyst.post('/api/runs', { ledgerFileId: l.body.data.file.id, settlementFileId: s.body.data.file.id, asOfDate: expected.asOfDate });
-    expect(run.status === 202, `run ${run.status}`); runId = run.body.data.id;
-    return `run #${runId} queued`;
+    const up = (dir, kind, file) => analyst.req('POST', `/api/sources/${kind}`, { raw: fs.readFileSync(path.join(dir, file)), headers: { 'content-type': 'text/csv', 'x-filename': encodeURIComponent(`smoke-${stamp}-${file}`) } });
+    for (const name of fs.readdirSync(scenariosDir).filter((n) => fs.existsSync(path.join(scenariosDir, n, 'expected.json'))).sort()) {
+      const dir = path.join(scenariosDir, name);
+      if (!JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'utf8')).transactions.breaks) continue; // needs a break to resolve
+      const l = await up(dir, 'ledger', 'ledger.csv');
+      if (l.status === 409) continue;
+      const s = await up(dir, 'settlement', 'settlement.csv');
+      if (s.status === 409) continue;
+      expect(l.status === 201 && s.status === 201, `${name}: uploads ${l.status}/${s.status}: ${JSON.stringify(l.body?.error || s.body?.error)}`);
+      expected = JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'utf8')); scenario = name;
+      expect(l.body.data.file.acceptedRows === expected.ledgerRows.accepted, `${name}: ledger accepted ${l.body.data.file.acceptedRows}`);
+      expect(s.body.data.file.acceptedRows === expected.settlementRows.accepted, `${name}: settlement accepted ${s.body.data.file.acceptedRows}`);
+      const run = await analyst.post('/api/runs', { ledgerFileId: l.body.data.file.id, settlementFileId: s.body.data.file.id, asOfDate: expected.asOfDate });
+      expect(run.status === 202, `run ${run.status}`); runId = run.body.data.id;
+      return `scenario "${name}", run #${runId} queued`;
+    }
+    throw new Error('every committed scenario was already uploaded since the last daily rebuild');
   });
   await check('the worker completes the run with the expected outcome', async () => {
     expect(runId, 'no run');
@@ -105,14 +114,14 @@ function expect(cond, msg) { if (!cond) throw new Error(msg); }
     expect(sum.matched === expected.transactions.matched && sum.pending === expected.transactions.pending, `matched ${sum.matched}/${expected.transactions.matched}, pending ${sum.pending}`);
     for (const [t, n] of Object.entries(expected.breaksByType)) expect((sum.breaksByType[t] || 0) === n, `${t}: ${sum.breaksByType[t] || 0} vs ${n}`);
     expect(sum.totalBreaks === expected.totalBreaks, `breaks ${sum.totalBreaks} vs ${expected.totalBreaks}`);
-    return `${sum.matched} matched, ${sum.pending} pending, ${sum.totalBreaks} breaks, exactly as constructed`;
+    return `${scenario}: ${sum.matched} matched, ${sum.pending} pending, ${sum.totalBreaks} breaks, exactly as constructed`;
   });
 
   // Maker-checker on one of the new breaks.
   let breakId; let proposalId;
   await check('analyst notes and proposes; analyst cannot decide', async () => {
     const list = (await analyst.get(`/api/breaks?runId=${runId}&status=open&pageSize=10`)).body.data;
-    expect(list.length, 'no open break'); breakId = list[0].id;
+    expect(list.length, `scenario ${scenario} produced no open break`); breakId = list[0].id;
     let b = (await analyst.get(`/api/breaks/${breakId}`)).body.data;
     expect((await analyst.post(`/api/breaks/${breakId}/notes`, { body: `Smoke test ${stamp}: confirmed with the processor portal.` })).status === 201, 'note');
     b = (await analyst.get(`/api/breaks/${breakId}`)).body.data;

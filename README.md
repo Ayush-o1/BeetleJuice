@@ -2,6 +2,24 @@
 
 **Settlement reconciliation and break management for payment operations.**
 
+[![CI](https://github.com/Ayush-o1/BeetleJuice/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ayush-o1/BeetleJuice/actions/workflows/ci.yml)
+[![Demo health check](https://github.com/Ayush-o1/BeetleJuice/actions/workflows/keepalive.yml/badge.svg)](https://github.com/Ayush-o1/BeetleJuice/actions/workflows/keepalive.yml)
+[![Latest release](https://img.shields.io/github/v/release/Ayush-o1/BeetleJuice)](https://github.com/Ayush-o1/BeetleJuice/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+| | |
+|---|---|
+| 🌐 **Live website** | [beetlejuice-recon.onrender.com](https://beetlejuice-recon.onrender.com): what it is, how it works, screenshots, architecture |
+| 🚀 **Live demo** | [beetlejuice-demo.onrender.com](https://beetlejuice-demo.onrender.com): the running application; choose *Sign in as Analyst*, *Supervisor* or *Auditor* |
+| 📘 **Documentation** | [docs/](docs/): [architecture](docs/architecture.md), [reconciliation rules](docs/reconciliation-rules.md), [API](docs/api.md), [security](docs/security.md), [deployment](docs/deployment.md) |
+| 🧪 **Demo and synthetic data guide** | [demo-guide.md](docs/demo-guide.md) (ten-minute walkthrough) · [data-scenarios.md](docs/data-scenarios.md) (the generated data sets) |
+| ⭐ **Repository** | [github.com/Ayush-o1/BeetleJuice](https://github.com/Ayush-o1/BeetleJuice) |
+| 📦 **Releases** | [github.com/Ayush-o1/BeetleJuice/releases](https://github.com/Ayush-o1/BeetleJuice/releases) |
+
+The website and the demo are separate services: the website is a static page that is always fast; the demo is the
+real application on free hosting, so its first request after a quiet spell can take up to a minute while it wakes.
+Every record in the demo is synthetic, and the data set is rebuilt daily at 00:00 UTC.
+
 A merchant records payments internally. Its payment processor separately reports what it settled, with fees
 and net payouts. The two rarely agree: timing, duplicates, wrong amounts, missing refunds, fee drift, short payouts.
 BeetleJuice compares an internal ledger export with a processor settlement export, explains every difference,
@@ -10,10 +28,6 @@ and puts the exceptions through a controlled maker-checker resolution workflow w
 > This is a simulation that uses **synthetic data only**. It does not connect to any bank, card network or
 > payment processor, and it never posts anything to a ledger.
 
-**Try it:** [beetlejuice-recon.onrender.com](https://beetlejuice-recon.onrender.com) (product site) ·
-[beetlejuice-demo.onrender.com](https://beetlejuice-demo.onrender.com) (live demo: choose *Sign in as Analyst*,
-*Supervisor* or *Auditor*). The demo runs on free hosting, so the first request after a quiet spell can take up to a
-minute while the server wakes. Its data set is synthetic and is rebuilt every day at 00:00 UTC.
 
 ![Break detail: the finding, the two records side by side, the resolution workflow and the timeline](docs/screenshots/break-detail.png)
 
