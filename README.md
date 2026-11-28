@@ -11,7 +11,7 @@
 |---|---|
 | 🌐 **Live website** | [beetlejuice-recon.onrender.com](https://beetlejuice-recon.onrender.com): what it is, how it works, screenshots, architecture |
 | 🚀 **Live demo** | [beetlejuice-demo.onrender.com](https://beetlejuice-demo.onrender.com): the running application; choose *Sign in as Analyst*, *Supervisor* or *Auditor* |
-| 📘 **Documentation** | [docs/](docs/): [architecture](docs/architecture.md), [reconciliation rules](docs/reconciliation-rules.md), [API](docs/api.md), [security](docs/security.md), [deployment](docs/deployment.md) |
+| 📘 **Documentation** | [docs/README.md](docs/README.md) (index): [architecture](docs/architecture.md), [reconciliation rules](docs/reconciliation-rules.md), [break workflow and maker-checker](docs/workflow.md), [API](docs/api.md), [security](docs/security.md), [deployment](docs/deployment.md) |
 | 🧪 **Demo and synthetic data guide** | [demo-guide.md](docs/demo-guide.md) (ten-minute walkthrough) · [data-scenarios.md](docs/data-scenarios.md) (the generated data sets) |
 | ⭐ **Repository** | [github.com/Ayush-o1/BeetleJuice](https://github.com/Ayush-o1/BeetleJuice) |
 | 📦 **Releases** | [github.com/Ayush-o1/BeetleJuice/releases](https://github.com/Ayush-o1/BeetleJuice/releases) |
@@ -215,6 +215,8 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 
 ## Documentation
 
+The full index is [docs/README.md](docs/README.md).
+
 | | |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) · [domain-model.md](docs/domain-model.md) · [reconciliation-rules.md](docs/reconciliation-rules.md) | How it is built, what the data means, how matching decides |
@@ -222,6 +224,8 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 | [docs/testing.md](docs/testing.md) · [data-scenarios.md](docs/data-scenarios.md) · [performance.md](docs/performance.md) | What each test layer proves; the data sets; measured numbers and how |
 | [docs/demo-guide.md](docs/demo-guide.md) · [troubleshooting.md](docs/troubleshooting.md) | A ten-minute walkthrough; fixing the usual problems |
 | [docs/deployment.md](docs/deployment.md) · [`site/`](site/) | How the public demo and product site are hosted and configured |
+| [docs/workflow.md](docs/workflow.md) · [design-system.md](docs/design-system.md) | Break lifecycle, maker-checker and audit in one place; the interface rules |
+| [docs/PRODUCT_RESEARCH_AND_UX_AUDIT.md](docs/PRODUCT_RESEARCH_AND_UX_AUDIT.md) · [PRODUCT_IMPROVEMENT_PLAN.md](docs/PRODUCT_IMPROVEMENT_PLAN.md) | v1.3.0 research of comparable products, audit of the live demo, and the plan |
 | [docs/decisions/](docs/decisions/) | Architecture decision records (0001–0015) |
 | [docs/refinement/](docs/refinement/audit.md) | The v1.1.0 product audit, research notes and what was deliberately not done |
 | [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | Release history; how to contribute |
