@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeetleJuice: settlement reconciliation and break management</title>
+  <meta name="description" content="A financial operations workbench for deterministic settlement matching, discrepancy investigation, maker-checker break resolution and an append-only audit trail. Open source, synthetic data only.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2C3E7B">
+  <link rel="canonical" href="https://beetlejuice-recon.vercel.app/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BeetleJuice">
+  <meta property="og:title" content="BeetleJuice: settlement reconciliation, with every discrepancy accounted for">
+  <meta property="og:description" content="Deterministic settlement matching, discrepancy investigation, maker-checker resolution and an append-only audit trail. Open source; synthetic data only.">
+  <meta property="og:url" content="https://beetlejuice-recon.vercel.app/">
+  <meta property="og:image" content="https://beetlejuice-recon.vercel.app/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="BeetleJuice break queue showing reconciliation breaks by type, age and amount">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="/" aria-label="BeetleJuice home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" class="mark-bg"/><path d="M8 12h16M8 20h11" class="mark-bars"/><path d="M21.5 20.2l2.2 2.2 3.8-4.4" class="mark-tick"/></svg>
+      <span>BeetleJuice</span>
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#capabilities">Capabilities</a></li>
+        <li><a href="#workflow">Workflow</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#docs">Docs</a></li>
+        <li><a class="nav-gh" href="https://github.com/Ayush-o1/BeetleJuice">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="content">
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Financial operations · open source</p>
+      <h1 id="hero-title">Settlement reconciliation, with every discrepancy accounted for.</h1>
+      <p class="lede">A financial operations workbench for deterministic settlement matching, discrepancy investigation, controlled break resolution and complete auditability.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://beetlejuice-demo.onrender.com/">Explore the live demo</a>
+        <a class="btn" href="https://github.com/Ayush-o1/BeetleJuice">View on GitHub</a>
+        <a class="btn btn-quiet" href="#docs">Documentation</a>
+      </div>
+      <p class="fine">The demo runs on free hosting: the first visit after a quiet spell can take up to a minute while the server wakes. Every record in it is synthetic, and it is not connected to any bank or payment network.</p>
+    </div>
+    <figure class="hero-shot">
+      <picture>
+        <source srcset="/img/overview-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="/img/overview.png" width="1440" height="1000" alt="The BeetleJuice overview: open breaks by type, break ageing buckets, awaiting-review count and recent activity, from the sample data set.">
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<section id="problem" class="band" aria-labelledby="problem-title">
+  <div class="wrap">
+    <h2 id="problem-title">Why settlement reconciliation is hard</h2>
+    <p class="section-lede">A business records each payment in its own ledger. Days later the payment processor settles money in batches, net of fees, with its own references and its own mistakes. Operations teams have to prove that the two agree, and explain every place they do not.</p>
+    <div class="grid-3">
+      <article class="card"><h3>Two sources, one truth</h3><p>Ledger entries and settlement lines rarely line up one-to-one: refunds, duplicates, fees and batch payouts all distort the picture.</p></article>
+      <article class="card"><h3>Discrepancies hide in volume</h3><p>A missing settlement, a fee charged above contract or a reference settled twice is easy to miss among hundreds of rows that do match.</p></article>
+      <article class="card"><h3>Breaks age quietly</h3><p>An unmatched item that nobody owns becomes a write-off. Teams need to see how old each break is and who is working it.</p></article>
+      <article class="card"><h3>Decisions need control</h3><p>Correcting a ledger or writing off a variance moves the books. The person who proposes it should not be the person who approves it.</p></article>
+      <article class="card"><h3>Every action must be accountable</h3><p>Auditors ask who decided what, when and why. That history has to be complete and impossible to edit after the fact.</p></article>
+      <article class="card"><h3>Results must be reproducible</h3><p>Run the same files with the same settings and you should get the same answer, with the rule that produced each outcome.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="capabilities" aria-labelledby="cap-title">
+  <div class="wrap">
+    <h2 id="cap-title">What BeetleJuice does</h2>
+    <p class="section-lede">Everything below is implemented and covered by the automated test suite; nothing is a roadmap item.</p>
+    <div class="caps">
+      <article class="cap">
+        <h3>Validated ingestion</h3>
+        <p>Ledger and processor settlement CSVs are checked row by row. Bad rows are rejected with a reason (zero amount, wrong currency, a timestamp without an offset), a file uploaded twice is recognised by its SHA-256, and accepted rows can never be edited.</p>
+      </article>
+      <article class="cap">
+        <h3>Deterministic matching</h3>
+        <p>Nine ordered rules (R01–R09) run as a pure function over a frozen snapshot of the files and the settings in force. Every result records the rule that produced it and a plain-language explanation. Same inputs, same answer.</p>
+      </article>
+      <article class="cap">
+        <h3>Seven kinds of break</h3>
+        <p>Amount mismatch, duplicate settlement, missing in ledger, missing in settlement, fee variance, ambiguous reference and batch payout mismatch. Ambiguous references are flagged, never guessed.</p>
+      </article>
+      <article class="cap">
+        <h3>Investigation tools</h3>
+        <p>A filterable break queue with ageing, the two records side by side, "what to check" guidance per break type, investigation notes, and a reference trace that answers "what happened to PAY-…?" even for payments that matched.</p>
+      </article>
+      <article class="cap">
+        <h3>Maker-checker resolution</h3>
+        <p>Analysts propose a resolution; a supervisor approves or rejects it. Deciding on your own proposal is refused by the server and by a database trigger, and concurrent edits are caught by a version check.</p>
+      </article>
+      <article class="cap">
+        <h3>Append-only audit trail</h3>
+        <p>Every sign-in, upload, run, note, proposal and decision is recorded. Database triggers reject UPDATE, DELETE and TRUNCATE on the audit table, so history cannot be rewritten. The log reads as sentences and exports to CSV.</p>
+      </article>
+      <article class="cap">
+        <h3>Roles enforced on the server</h3>
+        <p>Analyst, supervisor and auditor permissions are checked on every API call, not just hidden in the interface. Sessions are server-side, writes need a CSRF token, and sign-in is rate-limited with account lockout.</p>
+      </article>
+      <article class="cap">
+        <h3>Durable background runs</h3>
+        <p>Reconciliation runs are queued in PostgreSQL and claimed by a worker with a lease and a retry limit, so a crash mid-run is recovered and results are never written twice.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="workflow" class="band" aria-labelledby="flow-title">
+  <div class="wrap">
+    <h2 id="flow-title">How a reconciliation day works</h2>
+    <ol class="steps">
+      <li><span class="step-n" aria-hidden="true">1</span><div><h3>Upload both sides</h3><p>An analyst uploads the internal ledger export and the processor's settlement file. Each is validated, and rejected rows are listed with their reasons.</p></div></li>
+      <li><span class="step-n" aria-hidden="true">2</span><div><h3>Run the reconciliation</h3><p>A run pairs the two files with an as-of date. The worker applies rules R01–R09 and the batch payout check, and the screen shows real progress from the database.</p></div></li>
+      <li><span class="step-n" aria-hidden="true">3</span><div><h3>Review what did not match</h3><p>Matched and still-pending items are set aside; every other difference becomes a break with a type, an amount at issue and an age.</p></div></li>
+      <li><span class="step-n" aria-hidden="true">4</span><div><h3>Investigate</h3><p>The analyst compares the two records, reads the guidance for that break type, traces the reference across files and runs, and records notes.</p></div></li>
+      <li><span class="step-n" aria-hidden="true">5</span><div><h3>Propose, then approve</h3><p>The analyst proposes a resolution such as "correct the ledger" or "dispute with processor". A different person, a supervisor, approves or rejects it.</p></div></li>
+      <li><span class="step-n" aria-hidden="true">6</span><div><h3>Leave a complete record</h3><p>Each step lands in the append-only audit log, which an auditor can read and export without being able to change anything.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section aria-labelledby="sample-title">
+  <div class="wrap sample">
+    <div>
+      <h2 id="sample-title">What the sample data set produces</h2>
+      <p class="section-lede">The demo loads one synthetic month of payments for a fictional processor, "NimbusPay". Its generator plants each discrepancy deliberately and records the expected outcome, and an integration test checks the engine against it. These are those figures, not marketing numbers.</p>
+      <dl class="figures">
+        <div><dt>Ledger rows accepted</dt><dd>330 <span>of 334</span></dd></div>
+        <div><dt>Settlement rows accepted</dt><dd>324 <span>of 327</span></dd></div>
+        <div><dt>Transactions matched</dt><dd>291</dd></div>
+        <div><dt>Awaiting settlement</dt><dd>14</dd></div>
+        <div><dt>Breaks to work</dt><dd>40</dd></div>
+        <div><dt>Batches reconciled</dt><dd>4 <span>of 6</span></dd></div>
+      </dl>
+    </div>
+    <figure class="bars" aria-labelledby="bars-cap">
+      <figcaption id="bars-cap">Breaks by type in the sample run</figcaption>
+      <table>
+        <caption class="sr">Number of breaks of each type in the sample run</caption>
+        <thead class="sr"><tr><th scope="col">Break type</th><th scope="col">Count</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Amount mismatch</th><td><span class="bar n8" aria-hidden="true"></span>8</td></tr>
+          <tr><th scope="row">Missing in settlement</th><td><span class="bar n7" aria-hidden="true"></span>7</td></tr>
+          <tr><th scope="row">Duplicate settlement</th><td><span class="bar n6" aria-hidden="true"></span>6</td></tr>
+          <tr><th scope="row">Fee variance</th><td><span class="bar n6" aria-hidden="true"></span>6</td></tr>
+          <tr><th scope="row">Ambiguous reference</th><td><span class="bar n6" aria-hidden="true"></span>6</td></tr>
+          <tr><th scope="row">Missing in ledger</th><td><span class="bar n5" aria-hidden="true"></span>5</td></tr>
+          <tr><th scope="row">Batch payout mismatch</th><td><span class="bar n2" aria-hidden="true"></span>2</td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </div>
+</section>
+
+<section id="preview" class="band" aria-labelledby="preview-title">
+  <div class="wrap">
+    <h2 id="preview-title">The product</h2>
+    <p class="section-lede">Screenshots captured from the running application with the synthetic sample data.</p>
+    <div class="gallery">
+      <figure class="shot shot-wide">
+        <picture><source srcset="/img/break-detail-dark.png" media="(prefers-color-scheme: dark)"><img src="/img/break-detail.png" width="1440" height="1040" loading="lazy" alt="A break detail page: the finding with the rule that fired, the ledger and settlement records side by side with the difference highlighted, investigation guidance and the resolution form."></picture>
+        <figcaption><strong>Break investigation.</strong> The finding, both records side by side, what to check, and the resolution form on one screen.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="/img/breaks.png" width="1440" height="860" loading="lazy" alt="The break queue: filters for status, type and age, and a table of breaks with reference, type, amount at issue, age and status.">
+        <figcaption><strong>Break queue.</strong> Filter by status, type and age; filters live in the URL.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="/img/review.png" width="1440" height="420" loading="lazy" alt="The supervisor review queue listing proposals awaiting a decision, with who proposed them and when.">
+        <figcaption><strong>Review queue.</strong> Supervisors see proposals awaiting a decision.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="/img/audit.png" width="1440" height="900" loading="lazy" alt="The audit log written as sentences, with who did it, their role, when, and the underlying action code.">
+        <figcaption><strong>Audit log.</strong> Readable sentences, with the action code kept underneath.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="/img/trace.png" width="1440" height="860" loading="lazy" alt="Reference trace for one payment reference, listing every ledger entry, settlement line and run outcome that mentions it.">
+        <figcaption><strong>Reference trace.</strong> Every appearance of one reference across files and runs.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="/img/run.png" width="1440" height="900" loading="lazy" alt="A completed reconciliation run with its figures: matched, pending, transaction breaks and batch results.">
+        <figcaption><strong>Run results.</strong> Figures and the settings snapshot the run used.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="/img/upload-result.png" width="1440" height="1000" loading="lazy" alt="An upload result showing accepted and rejected rows, with each rejected row's line number and reason.">
+        <figcaption><strong>Upload validation.</strong> Rejected rows with line numbers and reasons.</figcaption>
+      </figure>
+      <figure class="shot shot-phone">
+        <img src="/img/mobile-queue.png" width="390" height="844" loading="lazy" alt="The break queue on a phone, with each break shown as a labelled card.">
+        <figcaption><strong>On a phone.</strong> Tables become labelled cards.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="architecture" aria-labelledby="arch-title">
+  <div class="wrap">
+    <h2 id="arch-title">Architecture</h2>
+    <p class="section-lede">One Node.js service and one PostgreSQL database. The database is the system of record and enforces the rules that matter most; the application never relies on the interface to keep users in bounds.</p>
+    <figure class="arch" tabindex="0" role="group" aria-label="Architecture diagram; on narrow screens it scrolls sideways">
+      <svg viewBox="0 0 960 470" role="img" aria-labelledby="arch-svg-title arch-svg-desc">
+        <title id="arch-svg-title">BeetleJuice architecture</title>
+        <desc id="arch-svg-desc">A browser runs a dependency-free JavaScript client and talks to an Express API over HTTPS with a session cookie and a CSRF token. The API process contains the ingestion, runs, breaks, resolutions, audit and trace modules plus an in-process worker that calls a pure reconciliation engine. All state lives in PostgreSQL, which enforces immutable source rows, state-machine triggers, the maker-checker rule and an append-only audit log. In the public deployment the API runs on Render and PostgreSQL on Supabase, connected over verified TLS.</desc>
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="a-head"/></marker></defs>
+        <g class="a-box"><rect x="20" y="40" width="210" height="150" rx="8"/></g>
+        <text x="40" y="72" class="a-h">Browser</text>
+        <text x="40" y="98" class="a-t">Vanilla ES modules,</text>
+        <text x="40" y="118" class="a-t">no build step</text>
+        <text x="40" y="146" class="a-t">Strict CSP, no inline</text>
+        <text x="40" y="166" class="a-t">script or style</text>
+
+        <line x1="230" y1="115" x2="300" y2="115" class="a-line" marker-end="url(#arr)" marker-start="url(#arr)"/>
+        <text x="236" y="100" class="a-s">HTTPS</text>
+        <text x="236" y="138" class="a-s">JSON</text>
+
+        <g class="a-box a-main"><rect x="300" y="20" width="400" height="250" rx="8"/></g>
+        <text x="320" y="52" class="a-h">Express 5 API · Node.js 24</text>
+        <text x="320" y="74" class="a-t">sessions · CSRF · RBAC · zod validation · rate limits</text>
+        <g class="a-mod">
+          <rect x="320" y="92" width="115" height="38" rx="5"/><text x="377" y="116" class="a-c">Sources</text>
+          <rect x="443" y="92" width="115" height="38" rx="5"/><text x="500" y="116" class="a-c">Runs</text>
+          <rect x="566" y="92" width="115" height="38" rx="5"/><text x="623" y="116" class="a-c">Breaks</text>
+          <rect x="320" y="138" width="115" height="38" rx="5"/><text x="377" y="162" class="a-c">Resolutions</text>
+          <rect x="443" y="138" width="115" height="38" rx="5"/><text x="500" y="162" class="a-c">Audit</text>
+          <rect x="566" y="138" width="115" height="38" rx="5"/><text x="623" y="162" class="a-c">Trace</text>
+        </g>
+        <g class="a-box a-inner"><rect x="320" y="190" width="170" height="62" rx="5"/><rect x="510" y="190" width="171" height="62" rx="5"/></g>
+        <text x="334" y="214" class="a-c2">Run worker</text>
+        <text x="334" y="236" class="a-s">lease · retries · fencing</text>
+        <text x="524" y="214" class="a-c2">Engine R01–R09</text>
+        <text x="524" y="236" class="a-s">pure: no I/O, no clock</text>
+        <line x1="490" y1="221" x2="508" y2="221" class="a-line" marker-end="url(#arr)"/>
+
+        <line x1="500" y1="270" x2="500" y2="318" class="a-line" marker-end="url(#arr)" marker-start="url(#arr)"/>
+        <text x="510" y="300" class="a-s">SQL over TLS</text>
+
+        <g class="a-box a-db"><rect x="220" y="320" width="560" height="130" rx="8"/></g>
+        <text x="240" y="352" class="a-h">PostgreSQL</text>
+        <text x="240" y="378" class="a-t">Immutable source rows and run results · versioned settings</text>
+        <text x="240" y="400" class="a-t">State-machine triggers on runs and breaks</text>
+        <text x="240" y="422" class="a-t">Maker-checker trigger · append-only audit log (no UPDATE, DELETE, TRUNCATE)</text>
+
+        <g class="a-host">
+          <text x="760" y="60" class="a-h2">Public deployment</text>
+          <text x="760" y="88" class="a-t">This site: Vercel (static)</text>
+          <text x="760" y="114" class="a-t">API and worker: Render</text>
+          <text x="760" y="140" class="a-t">PostgreSQL: Supabase</text>
+          <text x="760" y="166" class="a-t">TLS with the provider's</text>
+          <text x="760" y="186" class="a-t">root CA pinned</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="stack-list">
+      <div><h3>Runtime</h3><p>Node.js 24, Express 5, <code>pg</code>, zod, helmet, pino, csv-parse. Six runtime dependencies.</p></div>
+      <div><h3>Data</h3><p>PostgreSQL with SQL migrations. Money is stored as integer paise; fee rates are exact rationals, never floats.</p></div>
+      <div><h3>Client</h3><p>Plain HTML, CSS design tokens (light and dark themes) and ES modules. No framework and no build step.</p></div>
+      <div><h3>Quality</h3><p>Over 200 automated tests: unit, integration against PostgreSQL, and browser tests in Chrome with axe-core accessibility checks. CI on every push.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="trust" class="band" aria-labelledby="trust-title">
+  <div class="wrap two-col">
+    <div>
+      <h2 id="trust-title">Safety and honesty</h2>
+      <ul class="ticks">
+        <li>Synthetic data only. The demo merchants, references and the processor "NimbusPay" are invented.</li>
+        <li>No money moves. BeetleJuice compares records; it has no connection to any bank, card network or payment rail.</li>
+        <li>The public demo publishes its accounts on purpose. Permissions, maker-checker and the audit log still apply in full, and the data set is rebuilt every day at 00:00 UTC.</li>
+        <li>No secrets in the repository; production credentials live in the hosting providers' secret stores.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 id="limits-title">Known limits</h2>
+      <ul class="dashes">
+        <li>Accessibility is checked with axe-core and keyboard tests. No screen reader has been tested.</li>
+        <li>Browser tests run in Chrome only. Safari and Firefox are not verified.</li>
+        <li>One processor file format and one currency (INR).</li>
+        <li>Deliberately out of scope: run-to-run comparison, saved filter presets and PDF reports.</li>
+        <li>The free hosting tier sleeps when idle, so the first request can be slow.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="docs" aria-labelledby="docs-title">
+  <div class="wrap">
+    <h2 id="docs-title">Documentation</h2>
+    <div class="doc-grid">
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice#quick-start"><h3>Install and run</h3><p>Prerequisites, setup and demo data on your own machine.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/docs/architecture.md"><h3>Architecture</h3><p>Modules, request lifecycle, data flows and the worker.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/docs/reconciliation-rules.md"><h3>Reconciliation rules</h3><p>R01–R09 and the batch pass, with worked examples.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/docs/api.md"><h3>API reference</h3><p>Every endpoint, its permission and its errors.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/docs/security.md"><h3>Security</h3><p>Threat model, controls and the honest limitations.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/docs/deployment.md"><h3>Deployment</h3><p>How the public demo is hosted and configured.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/docs/testing.md"><h3>Testing</h3><p>What the test suite covers and how to run it.</p></a>
+      <a class="doc" href="https://github.com/Ayush-o1/BeetleJuice/blob/main/CONTRIBUTING.md"><h3>Contributing</h3><p>Conventions, checks and how to propose a change.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <div class="wrap closing-row">
+    <h2 id="closing-title">See it work with your own eyes.</h2>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://beetlejuice-demo.onrender.com/">Open the live demo</a>
+      <a class="btn" href="https://github.com/Ayush-o1/BeetleJuice">Read the source</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <div>
+      <p class="foot-brand">BeetleJuice</p>
+      <p>Settlement reconciliation and break management. Released as v1.1.0.</p>
+      <p>A portfolio project using synthetic data. Not a payment service.</p>
+    </div>
+    <ul class="foot-links">
+      <li><a href="https://github.com/Ayush-o1/BeetleJuice">Repository</a></li>
+      <li><a href="https://github.com/Ayush-o1/BeetleJuice/releases">Releases</a></li>
+      <li><a href="https://github.com/Ayush-o1/BeetleJuice/tree/main/docs">Documentation</a></li>
+      <li><a href="https://github.com/Ayush-o1/BeetleJuice/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/Ayush-o1/BeetleJuice/blob/main/LICENSE">MIT licence</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

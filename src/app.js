@@ -15,6 +15,7 @@ const { resolutionRoutes } = require('./modules/resolutions/resolution.routes');
 const { auditRoutes } = require('./modules/audit/audit.routes');
 const { overviewRoutes } = require('./modules/overview/overview.routes');
 const { traceRoutes } = require('./modules/trace/trace.routes');
+const demo = require('./modules/demo/demo.service');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
@@ -54,6 +55,19 @@ function createApp(ctx) {
     } catch {
       res.status(503).json({ status: 'degraded' });
     }
+  });
+
+  // Public demo only: the accounts and shared password the sign-in page offers; { data: null } everywhere else
+  // (not a 404, which browsers would log as an error on every page load).
+  app.get('/api/demo', (req, res) => {
+    res.json({ data: ctx.config.demoMode ? demo.publicInfo() : null });
+  });
+
+  // While the public demo data set is being rebuilt (a few seconds, once a day) the API pauses instead of failing.
+  app.use('/api', (req, res, next) => {
+    if (!ctx.maintenance?.active) return next();
+    res.setHeader('Retry-After', '10');
+    res.status(503).json({ error: { code: 'DEMO_REFRESHING', message: 'The demo data is being refreshed. Try again in a few seconds.' } });
   });
 
   app.use('/api', express.json({ limit: '100kb' }), loadSession(ctx), csrfProtection);

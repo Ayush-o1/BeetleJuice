@@ -51,6 +51,11 @@ window.addEventListener('bj:session-expired', () => {
 });
 
 (async () => {
+  // Public demo accounts (404 outside demo mode). Never blocks sign-in if it fails.
+  try {
+    const r = await fetch('/api/demo', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    if (r.ok) session.demo = (await r.json()).data || null;
+  } catch { /* not a demo, or offline */ }
   try {
     const res = await api.get('/api/auth/session');
     if (res.data) { setSession(res.data); showApp(); } else showLogin();
