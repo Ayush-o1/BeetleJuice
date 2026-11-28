@@ -1,6 +1,6 @@
 {
   "name": "beetlejuice",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "BeetleJuice \u2014 settlement reconciliation and break management for payment operations (synthetic-data simulation).",
   "private": true,
   "license": "MIT",
