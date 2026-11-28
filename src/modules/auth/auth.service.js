@@ -5,6 +5,7 @@ const sessions = require('./session.repo');
 const audit = require('../audit/audit.service');
 const { hashPassword, verifyPassword } = require('./passwords');
 const { unauthorized } = require('../../lib/errors');
+const { DEMO_USERNAMES } = require('../demo/demo-users');
 
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
@@ -31,7 +32,10 @@ async function login(ctx, actor, { username, password, userAgent }) {
 
   if (!user.active || locked || !passwordOk) {
     const reason = !user.active ? 'inactive' : locked ? 'locked' : 'bad_password';
-    if (reason === 'bad_password') {
+    // A public demo account's password is published, so locking it protects nothing and would only let anyone lock
+    // every visitor out. Failures are still audited and the per-IP sign-in rate limit still applies.
+    const publishedDemoAccount = config.demoMode && DEMO_USERNAMES.has(user.username);
+    if (reason === 'bad_password' && !publishedDemoAccount) {
       const after = await users.recordFailure(pool, user.id, { maxFailures: MAX_FAILURES, lockMinutes: LOCK_MINUTES });
       if (after.failedLoginCount === MAX_FAILURES) {
         await audit.record(pool, { ...actor, user }, { action: 'auth.account_locked', entityType: 'user', entityId: user.id, context: { lockMinutes: LOCK_MINUTES } });

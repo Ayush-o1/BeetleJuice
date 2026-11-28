@@ -5,7 +5,8 @@ import { button, badge, withBusy, toast, field, alertBox } from './ui.js';
 import { navigate } from './router.js';
 import { ROLES } from './format.js';
 
-export const session = { user: null, permissions: [] };
+// demo: the public demo's accounts (GET /api/demo), or null outside demo mode
+export const session = { user: null, permissions: [], demo: null };
 export const can = (p) => session.permissions.includes(p);
 
 const NAV = [
@@ -46,7 +47,7 @@ export function renderShell(root, { onSignOut }) {
 
   const topbar = h('header', { class: 'topbar' },
     button({ icon: 'menu', variant: 'ghost', ariaLabel: 'Open navigation', onClick: () => shell.classList.add('nav-open') }),
-    badge('neutral', 'Synthetic data', 'badge-plain'),
+    badge(session.demo ? 'info' : 'neutral', session.demo ? 'Public demo · synthetic data' : 'Synthetic data', 'badge-plain'),
     can('breaks:read') && referenceSearch(),
     h('span', { class: 'spacer' }),
     displayMenu(),
@@ -153,8 +154,25 @@ export function renderLogin(root, { message, onSuccess }) {
       h('div', { class: 'fine' }, 'Simulation using synthetic data. Not connected to any financial network.')),
     h('div', { class: 'login-main' }, h('div', { class: 'login-card' },
       h('h2', null, 'Sign in'), h('p', { class: 'muted' }, 'Use your BeetleJuice account.'), form,
-      h('p', { class: 'hint', style: undefined }, 'Development builds ship with demo accounts; see the README.')))));
+      session.demo ? demoAccounts(session.demo, (username) => {
+        user.value = username; pass.value = session.demo.password; form.requestSubmit();
+      }) : h('p', { class: 'hint', style: undefined }, 'Development builds ship with demo accounts; see the README.')))));
   user.focus();
+}
+
+// Public demo: one button per role. The shared password is public by design and is shown, not hidden.
+const DEMO_ROLE_LABELS = { analyst: 'Analyst', supervisor: 'Supervisor', auditor: 'Auditor' };
+function demoAccounts(demo, signInAs) {
+  const resetTime = new Date(demo.nextResetAt).toLocaleString(undefined, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+  return h('section', { class: 'demo-accounts', 'aria-labelledby': 'demo-title' },
+    h('h3', { id: 'demo-title' }, 'Explore the public demo'),
+    h('p', { class: 'hint' }, 'Every record here is synthetic. Choose a role; each one sees and can do different things.'),
+    h('ul', null, demo.accounts.map((a) => h('li', null,
+      h('button', { class: 'btn demo-role', type: 'button', onclick: () => signInAs(a.username) },
+        h('span', { class: 'demo-role-name' }, `Sign in as ${DEMO_ROLE_LABELS[a.role] || a.role}`),
+        h('span', { class: 'demo-role-sub' }, a.summary))))),
+    h('p', { class: 'hint' }, 'Usernames ', demo.accounts.map((a, i) => [i ? ', ' : '', h('code', null, a.username)]), '; shared password ', h('code', null, demo.password),
+      `. The data set is rebuilt daily at ${demo.resetsDailyAt} (next: ${resetTime}), which also signs everyone out.`));
 }
 
 export function renderUnavailable(container, title, text) {

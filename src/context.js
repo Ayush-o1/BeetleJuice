@@ -1,6 +1,6 @@
 'use strict';
 
-const { createPool } = require('./db/pool');
+const { createPool, sslOptions } = require('./db/pool');
 const { createLogger } = require('./lib/logger');
 const { createStorage } = require('./modules/sources/storage');
 
@@ -10,7 +10,9 @@ function buildContext(config, { pool, logger } = {}) {
   return {
     config,
     logger: log,
-    pool: pool || createPool(config.databaseUrl),
+    pool: pool || createPool(config.databaseUrl, { ssl: sslOptions(config) }),
+    // set while the public demo data set is being rebuilt; the API answers 503 meanwhile
+    maintenance: { active: false },
     storage: createStorage(config.uploadDir),
   };
 }

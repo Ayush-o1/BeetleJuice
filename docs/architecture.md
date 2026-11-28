@@ -32,6 +32,8 @@ can be started separately (`npm run worker`).
 | `src/modules/resolutions` | Maker-checker: propose and decide, with locking. |
 | `src/modules/audit`, `settings`, `overview` | Audit recording/querying, versioned settings, dashboard figures (counts, ageing buckets, recent activity). |
 | `src/modules/trace` | Read-only "what happened to this reference" lookup across all files and completed runs. |
+| `src/modules/demo` | Public demo only: the published accounts, seeding the sample data through the real services, and the guarded daily rebuild (see [deployment.md](deployment.md)). |
+| `site/` | The static product site (no JavaScript), deployed separately. |
 | `public/` | Frontend: `css/` design tokens (light and dark) + components, `js/` modules, `js/views/` one file per screen (overview, sources, runs, breaks, review, audit, settings, trace). |
 | `migrations/` | Ordered SQL files; applied by `npm run migrate`. |
 | `scripts/` | migrate, create-db, create-user, demo data + reset, benchmark, syntax check. |

@@ -1,5 +1,35 @@
 # Changelog
 
+## v1.2.0 — 2026-11-28
+
+Public deployment. The application, engine and workflow rules are unchanged apart from the fixes listed.
+
+**Deployment**
+* Live demo on Render (web service with the in-process worker) and Supabase PostgreSQL 17, both on free plans; product
+  site on a Render static site. Configuration, setup and limits in [docs/deployment.md](docs/deployment.md).
+* `DATABASE_SSL=verify-full` with `DATABASE_CA_FILE` pins a provider's private root CA (Supabase's is in `certs/`).
+  There is no unverified TLS mode.
+* `DEMO_MODE`: one-click demo accounts on the sign-in page, a "Public demo" badge, and a daily rebuild of the
+  synthetic data set at 00:00 UTC through the real services (migration 0007 adds `demo_state`). Refused unless the
+  database name ends in `_demo`. The API answers `503 DEMO_REFRESHING` during a rebuild.
+* `TRUST_PROXY_HOPS` (Render: 3, verified on the live service).
+* `scripts/smoke-demo.js`: 14 end-to-end checks against a deployed demo through its public API.
+* `.github/workflows/keepalive.yml`: health check every three days so the free database is never paused.
+
+**Website**
+* `site/`: a static product site (no JavaScript, strict CSP) with real screenshots, the verified sample-run figures,
+  an architecture diagram drawn from the code, and links to the documentation.
+
+**Fixed**
+* Security (since v1.0.0): unset boolean settings were read as the truthy string `'false'` (zod 4 `.default()` on a
+  transformed schema), so an unset `TRUST_PROXY` meant "trust `X-Forwarded-For`" and a client could pick its own
+  address to step around the per-IP sign-in limit.
+* Below 900 px the sign-in page hid its only `<h1>`; it now keeps a compact brand band.
+
+**Tests:** 218 → 231 (117 unit, 80 integration, 34 browser): configuration and TLS options, demo mode (lockout
+exemption only for published accounts, daily rebuild, refusal without demo mode, maintenance gate), proxy hops, and
+the demo sign-in page in Chrome (axe in both themes, desktop and phone).
+
 ## v1.1.0 — 2026-11-08 
 
 Product refinement of v1.0.0, driven by an audit of the running application ([docs/refinement/audit.md](docs/refinement/audit.md)).

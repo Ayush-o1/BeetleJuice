@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const { Pool, types } = require('pg');
 
 // bigint (int8) arrives as a string by default. Money is bounded well below 2^53
@@ -15,8 +16,17 @@ types.setTypeParser(types.builtins.INT8, (v) => {
 types.setTypeParser(types.builtins.DATE, (v) => v);
 // numeric stays a string (fee rates are parsed into exact rationals, never floats).
 
-function createPool(databaseUrl, { max = 10 } = {}) {
-  return new Pool({ connectionString: databaseUrl, max, idleTimeoutMillis: 30000 });
+/**
+ * TLS options for node-postgres from the validated config. 'verify-full' rejects any certificate that does not chain
+ * to a trusted root (the pinned CA file when one is given) or does not match the host name.
+ */
+function sslOptions(config) {
+  if (!config || config.databaseSsl !== 'verify-full') return undefined;
+  return { rejectUnauthorized: true, ...(config.databaseCaFile ? { ca: fs.readFileSync(config.databaseCaFile, 'utf8') } : {}) };
+}
+
+function createPool(databaseUrl, { max = 10, ssl } = {}) {
+  return new Pool({ connectionString: databaseUrl, max, idleTimeoutMillis: 30000, ...(ssl ? { ssl } : {}) });
 }
 
 /** Runs fn inside a transaction; commits on success, rolls back on any throw. */
@@ -35,4 +45,4 @@ async function withTransaction(pool, fn) {
   }
 }
 
-module.exports = { createPool, withTransaction };
+module.exports = { createPool, sslOptions, withTransaction };

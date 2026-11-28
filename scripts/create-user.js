@@ -4,7 +4,7 @@
 // The password is read from the environment so it never appears in shell history or process lists.
 require('../src/load-env');
 const { loadConfig } = require('../src/config');
-const { createPool } = require('../src/db/pool');
+const { createPool, sslOptions } = require('../src/db/pool');
 const users = require('../src/modules/users/user.repo');
 const { hashPassword, checkPasswordPolicy } = require('../src/modules/auth/passwords');
 
@@ -18,7 +18,7 @@ const { hashPassword, checkPasswordPolicy } = require('../src/modules/auth/passw
   const problem = checkPasswordPolicy(password);
   if (problem) throw new Error(problem);
   const config = loadConfig();
-  const pool = createPool(config.databaseUrl, { max: 1 });
+  const pool = createPool(config.databaseUrl, { max: 1, ssl: sslOptions(config) });
   try {
     const u = await users.create(pool, { username: username.toLowerCase(), displayName, role, passwordHash: await hashPassword(password, config.scryptLog2N) });
     console.log(`Created ${u.role} "${u.username}" (id ${u.id}).`);
