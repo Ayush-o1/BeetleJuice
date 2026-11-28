@@ -53,7 +53,9 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .nav { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; font-size: 0.95rem; }
 .nav a { color: var(--ink-2); text-decoration: none; display: inline-block; padding: 6px 0; }
 .nav a:hover { color: var(--ink); text-decoration: underline; }
-.nav .nav-gh { color: var(--accent); font-weight: 500; }
+.nav .nav-demo { color: #fff; background: #2C3E7B; padding: 6px 14px; border-radius: var(--radius); font-weight: 500; text-decoration: none; }
+.nav .nav-demo:hover { background: #223268; color: #fff; text-decoration: none; }
+@media (prefers-color-scheme: dark) { .nav .nav-demo { background: #4A62C9; } .nav .nav-demo:hover { background: #5A72D8; } }
 
 /* buttons */
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
