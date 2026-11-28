@@ -31,6 +31,9 @@ const schema = z.object({
   SESSION_ABSOLUTE_HOURS: int(1, 72).default(8),
   COOKIE_SECURE: bool.optional(),
   TRUST_PROXY: flag('false'),
+  // How many reverse proxies sit in front of the app. Render puts two in front of a web service, so 1 would
+  // make every visitor look like the same internal address to the per-IP sign-in limit.
+  TRUST_PROXY_HOPS: int(1, 5).default(1),
   WORKER_IN_PROCESS: flag('true'),
   WORKER_POLL_MS: int(50, 60000).default(1500),
   RUN_MAX_ATTEMPTS: int(1, 10).default(3),
@@ -79,6 +82,7 @@ function loadConfig(env = process.env) {
     sessionAbsoluteHours: e.SESSION_ABSOLUTE_HOURS,
     cookieSecure: e.COOKIE_SECURE ?? e.NODE_ENV === 'production',
     trustProxy: e.TRUST_PROXY,
+    trustProxyHops: e.TRUST_PROXY_HOPS,
     workerInProcess: e.WORKER_IN_PROCESS,
     workerPollMs: e.WORKER_POLL_MS,
     runMaxAttempts: e.RUN_MAX_ATTEMPTS,

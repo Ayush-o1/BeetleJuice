@@ -27,7 +27,7 @@ function createApp(ctx) {
   const { config, pool, logger } = ctx;
   const app = express();
   app.disable('x-powered-by');
-  if (config.trustProxy) app.set('trust proxy', 1);
+  if (config.trustProxy) app.set('trust proxy', config.trustProxyHops);
 
   app.use(requestContext(logger));
   app.use(helmet({

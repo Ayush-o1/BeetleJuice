@@ -18,6 +18,9 @@ test('boolean settings are real booleans, including their defaults (regression: 
   assert.equal(loadConfig({ ...base, TRUST_PROXY: 'true' }).trustProxy, true);
   assert.equal(loadConfig({ ...base, WORKER_IN_PROCESS: 'false' }).workerInProcess, false);
   assert.throws(() => loadConfig({ ...base, TRUST_PROXY: 'yes' }), /TRUST_PROXY/);
+  assert.equal(loadConfig(base).trustProxyHops, 1);
+  assert.equal(loadConfig({ ...base, TRUST_PROXY_HOPS: '2' }).trustProxyHops, 2);
+  assert.throws(() => loadConfig({ ...base, TRUST_PROXY_HOPS: '0' }), /TRUST_PROXY_HOPS/);
 });
 
 test('database TLS is off by default and verify-full pins the given CA', () => {
