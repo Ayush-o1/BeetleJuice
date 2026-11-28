@@ -10,6 +10,11 @@ and puts the exceptions through a controlled maker-checker resolution workflow w
 > This is a simulation that uses **synthetic data only**. It does not connect to any bank, card network or
 > payment processor, and it never posts anything to a ledger.
 
+**Try it:** [beetlejuice-recon.onrender.com](https://beetlejuice-recon.onrender.com) (product site) ·
+[beetlejuice-demo.onrender.com](https://beetlejuice-demo.onrender.com) (live demo: choose *Sign in as Analyst*,
+*Supervisor* or *Auditor*). The demo runs on free hosting, so the first request after a quiet spell can take up to a
+minute while the server wakes. Its data set is synthetic and is rebuilt every day at 00:00 UTC.
+
 ![Break detail: the finding, the two records side by side, the resolution workflow and the timeline](docs/screenshots/break-detail.png)
 
 <table>
@@ -115,12 +120,28 @@ Read and validated at start-up ([`src/config`](src/config/index.js)); the app re
 | `UPLOAD_DIR` | `./data/uploads` | Where raw CSV bytes are kept (outside `public/`) |
 | `MAX_UPLOAD_BYTES`, `MAX_UPLOAD_ROWS` | 10 MiB, 50,000 | Upload limits |
 | `SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_HOURS` | 30, 8 | Session lifetime |
-| `COOKIE_SECURE`, `TRUST_PROXY` | true in production, false | Secure cookies; trust `X-Forwarded-*` |
+| `DATABASE_SSL`, `DATABASE_CA_FILE` | disable, — | `verify-full` checks the server certificate and host name; the CA file pins a private root (managed PostgreSQL). There is no unverified TLS mode. |
+| `COOKIE_SECURE` | true in production | Secure cookies |
+| `TRUST_PROXY`, `TRUST_PROXY_HOPS` | false, 1 | Trust `X-Forwarded-*` from that many reverse proxies (Render: 3) |
+| `DEMO_MODE` | false | Public demo: sign-in page offers the demo accounts and the data set is rebuilt daily. Refused unless the database name ends in `_demo`. |
 | `WORKER_IN_PROCESS`, `WORKER_POLL_MS` | true, 1500 | Run the worker inside the web process |
 | `RUN_MAX_ATTEMPTS`, `RUN_LEASE_SECONDS` | 3, 120 | Retry limit and lease length |
 | `LOGIN_RATE_MAX`, `LOGIN_RATE_WINDOW_MINUTES` | 20, 15 | Per-IP sign-in limiter |
 | `SCRYPT_LOG2_N` | 17 | Password hashing cost (≥ 17 enforced in production) |
 | `ALLOW_DEMO_RESET` | false | Opt-in for `demo:reset` |
+
+## Deployment
+
+The public demo runs the same code as everything else, configured by environment variables:
+
+| Part | Where | Notes |
+|---|---|---|
+| Product site (`site/`) | Render static site, free | Plain HTML and CSS, no JavaScript, served with a strict CSP from [`site/render.yaml`](site/render.yaml) |
+| Application and run worker | Render web service, free, Singapore | `npm ci --omit=dev`, then `npm run migrate && npm start`; health check `/api/health` |
+| PostgreSQL 17 | Supabase, free, Singapore | Dedicated least-privilege role and a `beetlejuice_demo` database; TLS `verify-full` against Supabase's pinned root CA |
+
+Secrets live only in the hosting providers' settings. [docs/deployment.md](docs/deployment.md) has the full
+configuration, how to redeploy, how the daily demo rebuild works, and the limits of free hosting.
 
 ## Commands
 
@@ -160,9 +181,17 @@ Stack: Node.js, Express 5, `pg`, zod, helmet, pino, csv-parse. No ORM, no front-
   single pending/approved proposal per break, maker-checker and status-transition triggers, append-only history.
 * **Server-side sessions + CSRF token**, scrypt passwords, strict CSP, permission matrix enforced per route.
 
+## Security
+
+Permissions are enforced on every API route and again by database triggers where it matters (maker-checker,
+append-only audit, immutable source rows, state transitions). Sessions are server-side with hashed tokens, writes need
+a CSRF token, passwords use scrypt, sign-in is rate-limited per client address with account lockout, and the CSP
+allows no inline script or style. The public demo publishes its accounts on purpose; everything else stays enforced.
+Details, threat model and honest limits: [docs/security.md](docs/security.md).
+
 ## Testing
 
-`npm test` runs **218 tests, all passing at v1.1.0 with none skipped** (Chrome installed): 113 unit, 74 integration against real PostgreSQL, 31 in Chrome (verified by three consecutive full runs on macOS, and by CI).
+`npm test` runs **231 tests, all passing at v1.2.0 with none skipped** (Chrome installed): 117 unit, 80 integration against real PostgreSQL, 34 in Chrome. The live deployment is checked separately with `node scripts/smoke-demo.js <url>` (14 end-to-end checks through the public API).
 
 * **Unit:** engine rules and precedence, money and exact fee rounding, dates, CSV parsing, permissions, plus the whole **scenario library**: every scenario at several sizes is run through the real parsers and engine and must reproduce an expectation that was *constructed*, not computed (see [data-scenarios.md](docs/data-scenarios.md)), and engine invariants are checked on that data (one result per record, no silent amount match, order independence).
 * **Integration:** concurrent uploads, runs and reviewer decisions, worker crash recovery, database constraints with the service layer bypassed, every scenario end to end over HTTP, and migrations on an empty database.
@@ -178,6 +207,7 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 | [docs/api.md](docs/api.md) · [security.md](docs/security.md) | HTTP API; threat model and what is and is not protected |
 | [docs/testing.md](docs/testing.md) · [data-scenarios.md](docs/data-scenarios.md) · [performance.md](docs/performance.md) | What each test layer proves; the data sets; measured numbers and how |
 | [docs/demo-guide.md](docs/demo-guide.md) · [troubleshooting.md](docs/troubleshooting.md) | A ten-minute walkthrough; fixing the usual problems |
+| [docs/deployment.md](docs/deployment.md) · [`site/`](site/) | How the public demo and product site are hosted and configured |
 | [docs/decisions/](docs/decisions/) | Architecture decision records (0001–0015) |
 | [docs/refinement/](docs/refinement/audit.md) | The v1.1.0 product audit, research notes and what was deliberately not done |
 | [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | Release history; how to contribute |
@@ -190,10 +220,11 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 * The audit log is append-only by application and trigger, **not tamper-proof** (the table owner can drop triggers).
 * No MFA, password reset or user-management UI; in-memory login limiter (single process); uploads are not virus-scanned.
 * Visual quality was reviewed by hand in Chrome; there are no screenshot-diff tests. Accessibility is checked with axe-core, keyboard tests and structure, **not** with a screen reader; Safari and Firefox were not tested.
+* Public demo on free hosting: the server sleeps when idle (slow first request); the raw bytes of files uploaded to the demo live on ephemeral disk (their parsed rows are in PostgreSQL and persist); Supabase pauses free projects after a week without activity, which a scheduled health check every three days prevents.
 * Break previous/next covers the current page of results (25), not the whole queue. The "what to check" guidance is static text, not a recommendation engine.
 
 ## Project status
 
-Feature-complete for its scope: **v1.1.0** (v1.0.0 plus the refinement described in [CHANGELOG.md](CHANGELOG.md)). See [docs/project-plan.md](docs/project-plan.md) for how it was built and
+Feature-complete for its scope: **v1.2.0** (v1.1.0 plus the public deployment, demo mode and fixes described in [CHANGELOG.md](CHANGELOG.md)). See [docs/project-plan.md](docs/project-plan.md) for how it was built and
 verified, and [CONTRIBUTING.md](CONTRIBUTING.md) to work on it. Licensed under the [MIT License](LICENSE).
 Fonts: IBM Plex (SIL Open Font License, bundled in `public/fonts`).

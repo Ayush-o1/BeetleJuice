@@ -1,7 +1,7 @@
 {
   "name": "beetlejuice",
-  "version": "1.1.0",
-  "description": "BeetleJuice — settlement reconciliation and break management for payment operations (synthetic-data simulation).",
+  "version": "1.2.0",
+  "description": "BeetleJuice \u2014 settlement reconciliation and break management for payment operations (synthetic-data simulation).",
   "private": true,
   "license": "MIT",
   "type": "commonjs",
@@ -25,7 +25,8 @@
     "test:unit": "node --test \"test/unit/**/*.test.js\"",
     "test:integration": "node --test --test-concurrency=1 \"test/integration/**/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"test/e2e/**/*.test.js\"",
-    "lint": "node scripts/check-syntax.js"
+    "lint": "node scripts/check-syntax.js",
+    "smoke:demo": "node scripts/smoke-demo.js"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

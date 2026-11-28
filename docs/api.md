@@ -18,6 +18,7 @@ send `X-CSRF-Token` (the value returned by login / `GET /auth/session`).
 | 413/415 | body too large / wrong content type |
 | 422 | file-level CSV problems: `CSV_HEADER_INVALID`, `CSV_EMPTY`, `CSV_MALFORMED`, `CSV_ENCODING`, `CSV_NOT_TEXT`, `CSV_TOO_MANY_ROWS`, `NO_VALID_ROWS`, `UNSUPPORTED_FILE_TYPE`, `INVALID_*_SOURCE` |
 | 429 | login rate limit |
+| 503 | `DEMO_REFRESHING` (public demo only, during the daily rebuild) |
 | 500 | `INTERNAL_ERROR` (generic; details only in the server log, keyed by `requestId`) |
 
 Unknown JSON keys are rejected (strict schemas), so clients cannot set protected fields such as `status`.
@@ -33,6 +34,10 @@ Roles: **A**nalyst, **S**upervisor, **U** (auditor). "all" = any signed-in role.
 | `GET /auth/session` | public | same payload as login, or `{data: null}` when signed out |
 | `GET /auth/me` | all | 401 when signed out |
 | `GET /health` | public | `{status: "ok"}` or 503 |
+| `GET /demo` | public | public demo only (`DEMO_MODE=true`): `{password, accounts:[{username, role, summary}], resetsDailyAt, nextResetAt}`; `{data: null}` otherwise |
+
+While the public demo rebuilds its data set (a few seconds after 00:00 UTC) every other `/api` route answers
+`503 DEMO_REFRESHING` with `Retry-After: 10`.
 
 ## Sources
 

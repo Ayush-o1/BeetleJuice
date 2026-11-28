@@ -1,0 +1,40 @@
+# Render Blueprint for the BeetleJuice product site (static, free, served from Render's CDN).
+# The application itself (web service + worker) is configured separately; see docs/deployment.md.
+services:
+  - type: web
+    runtime: static
+    name: beetlejuice-recon
+    repo: https://github.com/Ayush-o1/BeetleJuice
+    branch: main
+    rootDir: site
+    buildCommand: echo "static site, no build step"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /img/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=604800

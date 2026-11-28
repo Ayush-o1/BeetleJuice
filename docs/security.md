@@ -45,7 +45,8 @@ the automated test that fails if the control regresses; where a control is desig
   (checked on every request, so effectively immediate) — but there is no "sign out everywhere" action.
 * TLS is expected to terminate at a reverse proxy; set `TRUST_PROXY=true` and serve over HTTPS in production
   (`Secure` cookies and HSTS/upgrade-insecure-requests are enabled automatically when `NODE_ENV=production`).
-* Demo accounts share a public password and exist only through `demo:reset`, which refuses to run in production.
+* Demo accounts share a public password. They exist only through `demo:reset` (refuses `NODE_ENV=production`) or
+  the public demo's rebuild (`DEMO_MODE=true`, refused unless the database name ends in `_demo`).
 
 
 ## Added in v1.1.0
@@ -55,3 +56,27 @@ the automated test that fails if the control regresses; where a control is desig
 * **Audit `hide=auth`** is an allow-listed enum; unknown values are a 400, so the filter cannot be used to smuggle SQL or silently hide other events.
 * **Browser storage** holds only per-viewer conveniences: theme (`bj.theme`), row density (`bj.density`) in `localStorage`, and the break-queue ids for previous/next in `sessionStorage`. No tokens or personal data. All reads and writes are wrapped so blocked storage degrades silently.
 * **Upload progress** uses `XMLHttpRequest` with the same cookie, CSRF header and content type as before; the server-side validation is unchanged and still authoritative (the client checks only the extension and emptiness as a convenience).
+
+## Added in v1.2.0 (public deployment)
+
+* **Proxy trust fix (present since v1.0.0).** Boolean settings left unset came back as the truthy string `'false'`
+  under zod 4, so an unset `TRUST_PROXY` made Express trust `X-Forwarded-For`. Without a proxy in front, a client
+  could choose its own address and step around the per-IP sign-in limit. Defaults are now parsed like any other
+  value (regression test in `deploy-config.test.js`). `TRUST_PROXY_HOPS` sets how many proxies are trusted; on Render
+  it is 3, verified on the live service: the audit log records the visitor's address and a forged entry is ignored
+  (`proxy.test.js` pins the behaviour for 0, 1 and 2 hops).
+* **Database TLS** is `verify-full` against Supabase's root CA, which is pinned in `certs/`. There is no option to
+  encrypt without verifying. Tested both ways: the connection succeeds with the pinned CA and is refused without it.
+* **Least-privilege database role.** The app connects as `beetlejuice_app`, which owns only `beetlejuice_demo` and is
+  not a superuser, so the audit triggers apply to it. Its password was generated locally; only the SCRAM verifier
+  was sent to the provider, and the connection string exists only in the hosting provider's secret settings.
+* **Public demo mode.** Published accounts, one-click sign-in, a daily rebuild of synthetic data, smaller upload limits
+  (1 MiB / 5,000 rows). Lockout is skipped only for the published accounts (lockout protects a secret; theirs is
+  public, so it would only allow denial of service); failures are still audited and rate-limited per address.
+  Demo mode is refused at start-up unless the database name ends in `_demo`, and the rebuild checks again.
+* **Product site** (`site/`) has no JavaScript at all and is served with `default-src 'none'` plus explicit
+  `style-src`, `img-src` and `font-src 'self'`, `frame-ancestors 'none'` and HSTS.
+* **Secrets review.** The full Git history was scanned for credential patterns (cloud keys, tokens, private keys,
+  connection strings with passwords). The only hits were a documentation placeholder and the throwaway password of
+  CI's disposable PostgreSQL container. `.env` has never been committed.
+
