@@ -123,3 +123,17 @@ test('no console errors on the new screens', () => {
   if (skipReason) return;
   assert.deepEqual(issues.filter((i) => !/status of (403|409)/.test(i)), []);
 });
+
+test('loading placeholders are valid status regions (axe runs while data is still loading)', async (t) => {
+  if (skipReason) return t.skip(skipReason);
+  const { ctx, page } = await openAs(browser, app, 'supervisor', { password: PASSWORD, issues });
+  // hold the results request so the skeleton stays on screen while axe runs
+  let release; const held = new Promise((r) => { release = r; });
+  await page.route('**/api/runs/*/results*', async (route) => { await held; await route.continue(); });
+  await page.goto(`${app.base}/#/runs/${runId}`); await page.waitForSelector('[role=status][aria-busy=true]');
+  const found = await axeViolations(page);
+  assert.equal(await page.locator('[role=status][aria-busy=true]').first().innerText(), 'Loading…');
+  release(); await page.waitForSelector('table.data-table tbody tr');   // let the held request finish before closing
+  await ctx.close();
+  assert.deepEqual(found, []);
+});

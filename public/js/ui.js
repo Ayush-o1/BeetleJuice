@@ -103,8 +103,10 @@ export function alertBox(kind, title, body, { iconName } = {}) {
 }
 
 export function skeleton(rows = 6) {
-  return h('div', { class: 'panel-body', 'aria-busy': 'true', 'aria-label': 'Loading' },
-    Array.from({ length: rows }, () => h('div', { class: 'skeleton-row' },
+  // role="status" announces "Loading…" without moving focus (WCAG 4.1.3); the placeholder bars are hidden from
+  // assistive technology. (aria-label on a plain div is not allowed and was ignored by screen readers.)
+  return h('div', { class: 'panel-body', role: 'status', 'aria-busy': 'true' }, h('span', { class: 'sr-only' }, 'Loading…'),
+    Array.from({ length: rows }, () => h('div', { class: 'skeleton-row', 'aria-hidden': 'true' },
       h('span', { class: 'skeleton w2' }), h('span', { class: 'skeleton' }), h('span', { class: 'skeleton' }), h('span', { class: 'skeleton' }))));
 }
 
