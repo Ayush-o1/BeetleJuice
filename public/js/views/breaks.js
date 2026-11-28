@@ -2,7 +2,7 @@ import { h, clear, debounce } from '../dom.js';
 import { api, exportUrl } from '../api.js';
 import { route, setQuery } from '../router.js';
 import { asyncRegion, pageHead, panel, figures, figure, kv, button, badge, dataTable, tableFoot, emptyState, alertBox, withBusy, toast, ref, money, field, select, statusBadge, typeBadge, outcomeBadge, openDialog, confirmDialog, reasonDialog } from '../ui.js';
-import { formatDateTime, formatDate, formatInt, formatPaise, ageLabel, shortHash, parseRupeesInput, BREAK_TYPES, BREAK_STATUS, RESOLUTIONS, SIDES } from '../format.js';
+import { formatDateTime, formatDate, formatInt, formatPaise, ageLabel, shortHash, parseRupeesInput, plural, BREAK_TYPES, BREAK_STATUS, RESOLUTIONS, SIDES } from '../format.js';
 import { icon } from '../icons.js';
 import { can, session } from '../shell.js';
 import { GUIDANCE } from '../guidance.js';
@@ -224,9 +224,43 @@ function guidancePanel(b) {
 
 /* ---------- resolution workflow ---------- */
 
+// The two-person rule, drawn as two steps with the real people and times. Display only: the server and a database
+// trigger enforce it (an analyst cannot decide; nobody can decide on their own proposal).
+function controlSteps(b) {
+  const pending = b.proposals.find((p) => p.status === 'pending');
+  const approved = b.proposals.find((p) => p.status === 'approved');
+  const current = pending || approved;
+  const rejected = b.proposals.filter((p) => p.status === 'rejected').length;
+  const me = session.user;
+  const step = (n, role, title, state, detail) => h('li', { class: `ctl-step is-${state}` },
+    h('span', { class: 'ctl-n', 'aria-hidden': 'true' }, state === 'done' ? icon('check') : String(n)),
+    h('div', null, h('div', { class: 'ctl-title' }, h('span', { class: 'ctl-role' }, role), ' ', title, h('span', { class: 'sr-only' }, ` (${state === 'done' ? 'done' : state === 'current' ? 'current step' : 'not reached'})`)),
+      detail && h('div', { class: 'ctl-detail' }, detail)));
+
+  const maker = current
+    ? step(1, 'Maker', 'Analyst proposes', 'done', `${current.proposedByName} proposed “${RESOLUTIONS[current.resolutionCode]}” on ${formatDateTime(current.createdAt)}`)
+    : step(1, 'Maker', 'Analyst proposes', b.status === 'resolved' ? 'done' : 'current', rejected ? `Waiting for a new proposal (${plural(rejected, 'earlier proposal')} rejected)` : 'Waiting for an analyst to propose a resolution');
+  const checker = approved
+    ? step(2, 'Checker', 'Another person decides', 'done', `${approved.decidedByName} approved on ${formatDateTime(approved.decidedAt)}`)
+    : pending
+      ? step(2, 'Checker', 'Another person decides', 'current', `Waiting for a supervisor other than ${pending.proposedByName}`)
+      : step(2, 'Checker', 'Another person decides', 'todo', 'A supervisor approves or rejects the proposal');
+
+  let yours;
+  if (b.status === 'resolved') yours = 'This break is resolved and can no longer change.';
+  else if (me.role === 'auditor') yours = 'Your role is read-only.';
+  else if (me.role === 'analyst') yours = pending ? 'You cannot decide on proposals; a supervisor will.' : 'You can propose a resolution below. A supervisor decides.';
+  else if (pending && pending.proposedById === me.id) yours = 'You proposed this, so someone else must decide.';
+  else yours = pending ? 'You can approve or reject this proposal.' : 'Supervisors decide; analysts propose.';
+  return h('div', { class: 'ctl' },
+    h('ol', { class: 'ctl-steps', 'aria-label': 'Two-person control' }, maker, checker),
+    h('p', { class: 'ctl-you' }, h('strong', null, 'Your part: '), yours));
+}
+
 function resolutionPanel(b, reload) {
   const pending = b.proposals.find((p) => p.status === 'pending');
   const body = h('div', { class: 'panel-body stack' });
+  body.append(controlSteps(b));
 
   if (b.status === 'resolved') {
     const approved = b.proposals.find((p) => p.status === 'approved');

@@ -5,6 +5,14 @@ import { asyncRegion, pageHead, button, badge, dataTable, tableFoot, tabs, empty
 import { formatDateTime, RESOLUTIONS } from '../format.js';
 import { can } from '../shell.js';
 
+// How long a proposal has waited for a decision, from its creation time.
+function waited(iso) {
+  const min = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 60) return `${min} min`;
+  if (min < 48 * 60) return `${Math.floor(min / 60)} h`;
+  return `${Math.floor(min / 1440)} d`;
+}
+
 route('/review', async ({ container, query }) => {
   const state = { status: ['pending', 'approved', 'rejected', 'all'].includes(query.status) ? query.status : 'pending', page: Number(query.page) || 1 };
   container.append(pageHead({
@@ -26,6 +34,7 @@ route('/review', async ({ container, query }) => {
         { label: 'Proposed resolution', render: (p) => h('div', null, RESOLUTIONS[p.resolutionCode], h('span', { class: 'cell-sub truncate' }, p.note.length > 80 ? `${p.note.slice(0, 80)}…` : p.note)) },
         { label: 'Amount at issue', align: 'num', render: (p) => money(p.impactPaise) },
         { label: 'Proposed by', hideSm: true, render: (p) => h('div', null, p.proposedByName, h('span', { class: 'cell-sub' }, formatDateTime(p.createdAt))) },
+        { label: 'Waiting', align: 'num', render: (p) => (p.status === 'pending' ? h('span', { title: `Proposed ${formatDateTime(p.createdAt)}` }, waited(p.createdAt)) : h('span', { class: 'faint' }, 'Decided')) },
         { label: 'Status', render: (p) => badge({ pending: 'info', approved: 'ok', rejected: 'bad' }[p.status], p.status === 'pending' ? 'Awaiting review' : p.status === 'approved' ? 'Approved' : 'Rejected') },
         { label: '', srLabel: 'Open', render: (p) => button({ label: p.status === 'pending' && can('proposals:decide') ? 'Review' : 'View', small: true, href: `#/breaks/${p.breakId}` }) },
       ],

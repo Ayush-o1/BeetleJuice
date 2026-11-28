@@ -266,3 +266,14 @@ form > .field + .field, form > .field + .form-actions { margin-top: var(--sp-3);
 .th-sort { min-height: 24px; }
 .check input, .menu-opt input, .radio-card input { width: 16px; height: 16px; }
 summary { min-height: 24px; }
+
+/* audit log: day grouping, status changes, related links */
+.when { display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
+.when-day { font-weight: 600; color: var(--ink); }
+.when-time { color: var(--ink-2); }
+.transition { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin-top: 2px; }
+.transition .st { font-family: var(--font-mono); padding: 0 4px; border-radius: 3px; background: var(--surface-sunken); border: 1px solid var(--border); }
+.transition .st-to { color: var(--ink); }
+.related { display: grid; gap: 0; justify-items: start; }
+.related a { display: inline-flex; align-items: center; min-height: 24px; }
+.data-table tr:has(.day-start) > td { border-top: 2px solid var(--border-strong); }

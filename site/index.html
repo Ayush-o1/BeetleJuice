@@ -39,7 +39,8 @@
         <li><a href="#workflow">Workflow</a></li>
         <li><a href="#architecture">Architecture</a></li>
         <li><a href="#docs">Docs</a></li>
-        <li><a class="nav-gh" href="https://github.com/Ayush-o1/BeetleJuice">GitHub</a></li>
+        <li><a href="https://github.com/Ayush-o1/BeetleJuice">GitHub</a></li>
+        <li><a class="nav-demo" href="https://beetlejuice-demo.onrender.com/">Live demo</a></li>
       </ul>
     </nav>
   </div>
@@ -98,6 +99,10 @@
         <p>Nine ordered rules (R01–R09) run as a pure function over a frozen snapshot of the files and the settings in force. Every result records the rule that produced it and a plain-language explanation. Same inputs, same answer.</p>
       </article>
       <article class="cap">
+        <h3>Reconciliation position</h3>
+        <p>Every run states its match rate and where the money sits: matched, awaiting settlement and at issue, next to the processor file's gross, fees, net and declared payouts. The amounts are summed from stored results and never added into a misleading total.</p>
+      </article>
+      <article class="cap">
         <h3>Seven kinds of break</h3>
         <p>Amount mismatch, duplicate settlement, missing in ledger, missing in settlement, fee variance, ambiguous reference and batch payout mismatch. Ambiguous references are flagged, never guessed.</p>
       </article>
@@ -107,11 +112,11 @@
       </article>
       <article class="cap">
         <h3>Maker-checker resolution</h3>
-        <p>Analysts propose a resolution; a supervisor approves or rejects it. Deciding on your own proposal is refused by the server and by a database trigger, and concurrent edits are caught by a version check.</p>
+        <p>Analysts propose a resolution; a different person, a supervisor, approves or rejects it. Each break shows the two steps with the real names and times and what your role may do. Deciding on your own proposal is refused by the server and by a database trigger, and concurrent edits are caught by a version check.</p>
       </article>
       <article class="cap">
         <h3>Append-only audit trail</h3>
-        <p>Every sign-in, upload, run, note, proposal and decision is recorded. Database triggers reject UPDATE, DELETE and TRUNCATE on the audit table, so history cannot be rewritten. The log reads as sentences and exports to CSV.</p>
+        <p>Every sign-in, upload, run, note, proposal and decision is recorded. Database triggers reject UPDATE, DELETE and TRUNCATE on the audit table, so history cannot be rewritten. The log reads as sentences, is grouped by day, states each status change, and exports to CSV.</p>
       </article>
       <article class="cap">
         <h3>Roles enforced on the server</h3>
@@ -198,8 +203,8 @@
         <figcaption><strong>Reference trace.</strong> Every appearance of one reference across files and runs.</figcaption>
       </figure>
       <figure class="shot">
-        <img src="/img/run.png" width="1440" height="900" loading="lazy" alt="A completed reconciliation run with its figures: matched, pending, transaction breaks and batch results.">
-        <figcaption><strong>Run results.</strong> Figures and the settings snapshot the run used.</figcaption>
+        <img src="/img/run.png" width="1440" height="1150" loading="lazy" alt="A completed reconciliation run: headline figures, the match rate, value by outcome, and the processor file’s gross, fees, net and declared payouts.">
+        <figcaption><strong>Reconciliation position.</strong> Match rate and where the money in a run sits.</figcaption>
       </figure>
       <figure class="shot">
         <img src="/img/upload-result.png" width="1440" height="1000" loading="lazy" alt="An upload result showing accepted and rejected rows, with each rejected row's line number and reason.">
@@ -335,7 +340,7 @@
   <div class="wrap foot-row">
     <div>
       <p class="foot-brand">BeetleJuice</p>
-      <p>Settlement reconciliation and break management. Current release: v1.2.0.</p>
+      <p>Settlement reconciliation and break management. Current release: v1.3.0.</p>
       <p>A portfolio project using synthetic data. Not a payment service.</p>
     </div>
     <ul class="foot-links">

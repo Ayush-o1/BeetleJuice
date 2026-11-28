@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.3.0 — 2026-11-28
+
+Product experience, driven by research of comparable products and an audit of the live demo
+([docs/PRODUCT_RESEARCH_AND_UX_AUDIT.md](docs/PRODUCT_RESEARCH_AND_UX_AUDIT.md), plan in
+[docs/PRODUCT_IMPROVEMENT_PLAN.md](docs/PRODUCT_IMPROVEMENT_PLAN.md)). Engine rules, permissions, maker-checker
+triggers and audit behaviour are unchanged.
+
+**Application**
+* **Reconciliation position** on run detail and the overview: match rate and value by outcome (matched, awaiting
+  settlement, transaction and batch breaks) beside the processor file's gross, fees, net of fees and declared batch
+  payouts. `GET /api/runs/:id` and `GET /api/overview` add `valueByOutcome`, summed from stored results; amounts with
+  different meanings are never added together.
+* **Two-person control** on the break page: Maker (analyst proposes) and Checker (another person decides) as steps
+  with real names, times and outcome, plus what the viewer's role may do.
+* **Review queue** shows how long each pending proposal has waited.
+* **Audit log** grouped by IST day; each state-changing action states its status change (only transitions the
+  database triggers allow); related links have 24 px targets.
+
+**Website:** a Live demo entry in the navigation, the new capabilities, refreshed screenshots, `connect-src 'self'`.
+
+**Documentation:** `docs/README.md` index, `docs/workflow.md` (break lifecycle, maker-checker and audit with where each
+rule is enforced), `docs/design-system.md`, the research and the plan.
+
+**Tests:** 231 → 240 (117 unit, 83 integration, 40 browser): value by outcome against stored results, the engine
+summary and constructed ground truth; the new screens per role and state; axe on them in both themes on desktop and
+phone.
+
 ## v1.2.0 — 2026-11-28
 
 Public deployment. The application, engine and workflow rules are unchanged apart from the fixes listed.

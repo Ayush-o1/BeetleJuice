@@ -54,6 +54,7 @@ function runRoutes(ctx) {
   router.get('/:id', requirePermission('runs:read'), async (req, res) => {
     const run = await repo.getRun(pool, parseId(req.params.id));
     if (!run) throw notFound('Run');
+    if (run.status === 'completed') run.valueByOutcome = await repo.getRunValue(pool, run);
     res.json({ data: run });
   });
 

@@ -4,6 +4,7 @@ import { route } from '../router.js';
 import { asyncRegion, pageHead, panel, figures, figure, kv, button, emptyState, alertBox, typeBadge } from '../ui.js';
 import { formatPaise, formatDateTime, formatDate, formatInt, plural, BREAK_TYPES, RESOLUTIONS } from '../format.js';
 import { can } from '../shell.js';
+import { positionPanel } from '../position.js';
 
 route('/', async ({ container }) => {
   container.append(pageHead({ title: 'Overview', sub: 'Current position across sources, runs and breaks. Figures are read live from the database.' }));
@@ -64,12 +65,10 @@ function renderOverview(d) {
   if (!can('proposals:decide') && !can('proposals:create')) attention.push(h('li', { class: 'quiet muted' }, 'Read-only access. Use the audit log to inspect activity.'));
   side.push(panel(can('proposals:decide') ? 'Needs your attention' : 'Your queue', h('ul', { class: 'attn-list' }, attention), { flush: false }));
   if (d.latestRun) {
-    const s = d.latestRun.summary;
-    side.push(panel(`Latest completed run · #${d.latestRun.id}`, h('div', { class: 'panel-body' }, kv([
-      ['As of', formatDate(d.latestRun.asOfDate)], ['Matched', formatInt(s.matched)], ['Awaiting settlement', formatInt(s.pending)],
-      ['Transaction breaks', formatInt(s.breaks)], ['Batch breaks', formatInt(s.batchesBroken)], ['Completed', formatDateTime(d.latestRun.finishedAt)],
-      ['Files', h('span', null, d.latestRun.ledgerFilename, h('br'), d.latestRun.settlementFilename)],
-    ])), { flush: false, actions: button({ label: 'Open run', href: `#/runs/${d.latestRun.id}`, small: true }) }));
+    const r = d.latestRun;
+    side.push(panel('Reconciliation position', h('div', { class: 'panel-body stack' },
+      h('p', { class: 'muted' }, `Latest completed run #${r.id}, as of ${formatDate(r.asOfDate)}: `, h('span', { class: 'mono' }, r.ledgerFilename), ' against ', h('span', { class: 'mono' }, r.settlementFilename), '.'),
+      positionPanel(r, { compact: true })), { flush: false, sub: `run #${r.id}`, actions: button({ label: 'Open run', href: `#/runs/${r.id}`, small: true }) }));
   }
   side.push(panel('Recent activity', activityList(d.recentActivity), { flush: true }));
   nodes.push(h('div', { class: 'main-grid' }, main, h('div', { class: 'stack' }, side)));

@@ -11,7 +11,7 @@
 |---|---|
 | 🌐 **Live website** | [beetlejuice-recon.onrender.com](https://beetlejuice-recon.onrender.com): what it is, how it works, screenshots, architecture |
 | 🚀 **Live demo** | [beetlejuice-demo.onrender.com](https://beetlejuice-demo.onrender.com): the running application; choose *Sign in as Analyst*, *Supervisor* or *Auditor* |
-| 📘 **Documentation** | [docs/](docs/): [architecture](docs/architecture.md), [reconciliation rules](docs/reconciliation-rules.md), [API](docs/api.md), [security](docs/security.md), [deployment](docs/deployment.md) |
+| 📘 **Documentation** | [docs/README.md](docs/README.md) (index): [architecture](docs/architecture.md), [reconciliation rules](docs/reconciliation-rules.md), [break workflow and maker-checker](docs/workflow.md), [API](docs/api.md), [security](docs/security.md), [deployment](docs/deployment.md) |
 | 🧪 **Demo and synthetic data guide** | [demo-guide.md](docs/demo-guide.md) (ten-minute walkthrough) · [data-scenarios.md](docs/data-scenarios.md) (the generated data sets) |
 | ⭐ **Repository** | [github.com/Ayush-o1/BeetleJuice](https://github.com/Ayush-o1/BeetleJuice) |
 | 📦 **Releases** | [github.com/Ayush-o1/BeetleJuice/releases](https://github.com/Ayush-o1/BeetleJuice/releases) |
@@ -205,7 +205,7 @@ Details, threat model and honest limits: [docs/security.md](docs/security.md).
 
 ## Testing
 
-`npm test` runs **231 tests, all passing at v1.2.0 with none skipped** (Chrome installed): 117 unit, 80 integration against real PostgreSQL, 34 in Chrome. The live deployment is checked separately with `node scripts/smoke-demo.js <url>` (14 end-to-end checks through the public API).
+`npm test` runs **240 tests, all passing at v1.3.0 with none skipped** (Chrome installed): 117 unit, 83 integration against real PostgreSQL, 40 in Chrome. The live deployment is checked separately with `node scripts/smoke-demo.js <url>` (14 end-to-end checks through the public API).
 
 * **Unit:** engine rules and precedence, money and exact fee rounding, dates, CSV parsing, permissions, plus the whole **scenario library**: every scenario at several sizes is run through the real parsers and engine and must reproduce an expectation that was *constructed*, not computed (see [data-scenarios.md](docs/data-scenarios.md)), and engine invariants are checked on that data (one result per record, no silent amount match, order independence).
 * **Integration:** concurrent uploads, runs and reviewer decisions, worker crash recovery, database constraints with the service layer bypassed, every scenario end to end over HTTP, and migrations on an empty database.
@@ -215,6 +215,8 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 
 ## Documentation
 
+The full index is [docs/README.md](docs/README.md).
+
 | | |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) · [domain-model.md](docs/domain-model.md) · [reconciliation-rules.md](docs/reconciliation-rules.md) | How it is built, what the data means, how matching decides |
@@ -222,6 +224,8 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 | [docs/testing.md](docs/testing.md) · [data-scenarios.md](docs/data-scenarios.md) · [performance.md](docs/performance.md) | What each test layer proves; the data sets; measured numbers and how |
 | [docs/demo-guide.md](docs/demo-guide.md) · [troubleshooting.md](docs/troubleshooting.md) | A ten-minute walkthrough; fixing the usual problems |
 | [docs/deployment.md](docs/deployment.md) · [`site/`](site/) | How the public demo and product site are hosted and configured |
+| [docs/workflow.md](docs/workflow.md) · [design-system.md](docs/design-system.md) | Break lifecycle, maker-checker and audit in one place; the interface rules |
+| [docs/PRODUCT_RESEARCH_AND_UX_AUDIT.md](docs/PRODUCT_RESEARCH_AND_UX_AUDIT.md) · [PRODUCT_IMPROVEMENT_PLAN.md](docs/PRODUCT_IMPROVEMENT_PLAN.md) | v1.3.0 research of comparable products, audit of the live demo, and the plan |
 | [docs/decisions/](docs/decisions/) | Architecture decision records (0001–0015) |
 | [docs/refinement/](docs/refinement/audit.md) | The v1.1.0 product audit, research notes and what was deliberately not done |
 | [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | Release history; how to contribute |
@@ -239,6 +243,6 @@ Run `npm test`; details in [docs/testing.md](docs/testing.md). Performance numbe
 
 ## Project status
 
-Feature-complete for its scope: **v1.2.0** (v1.1.0 plus the public deployment, demo mode and fixes described in [CHANGELOG.md](CHANGELOG.md)). See [docs/project-plan.md](docs/project-plan.md) for how it was built and
+Feature-complete for its scope: **v1.3.0** (the public deployment of v1.2.0 plus the product-experience work described in [CHANGELOG.md](CHANGELOG.md)). See [docs/project-plan.md](docs/project-plan.md) for how it was built and
 verified, and [CONTRIBUTING.md](CONTRIBUTING.md) to work on it. Licensed under the [MIT License](LICENSE).
 Fonts: IBM Plex (SIL Open Font License, bundled in `public/fonts`).

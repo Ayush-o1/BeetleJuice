@@ -2,8 +2,8 @@ import { h, clear, debounce } from '../dom.js';
 import { api, exportUrl } from '../api.js';
 import { route, setQuery } from '../router.js';
 import { asyncRegion, pageHead, button, dataTable, tableFoot, emptyState, field, select, roleBadge } from '../ui.js';
-import { formatDateTime, ROLES } from '../format.js';
-import { describeEvent, actorLabel } from '../audit-text.js';
+import { formatDateTime, formatDate, ROLES } from '../format.js';
+import { describeEvent, actorLabel, statusChange } from '../audit-text.js';
 
 const KEYS = ['action', 'entityType', 'actor', 'runId', 'breakId', 'from', 'to', 'hide'];
 const FAMILIES = [['', 'All actions'], ['auth.', 'Authentication'], ['source.', 'Sources'], ['run.', 'Runs'], ['break.', 'Breaks'], ['proposal.', 'Proposals'], ['settings.', 'Settings']];
@@ -42,24 +42,42 @@ route('/audit', async ({ container, query }) => {
     render: (res) => h('div', null, dataTable({
       caption: 'Audit events',
       columns: [
-        { label: 'When', render: (e) => h('span', { class: 'nowrap' }, formatDateTime(e.occurredAt)) },
+        // Grouped by day: the first event of each day shows the date, the rest only the time (the full stamp stays in the title).
+        { label: 'When', render: (e) => h('span', { class: `nowrap when${firstOfDay.has(e.id) ? ' day-start' : ''}`, title: formatDateTime(e.occurredAt) },
+          firstOfDay.has(e.id) ? h('span', { class: 'when-day' }, formatDate(istDay(e.occurredAt))) : h('span', { class: 'sr-only' }, formatDate(istDay(e.occurredAt))),
+          h('span', { class: 'when-time' }, formatTime(e.occurredAt))) },
         { label: 'Who', render: (e) => (e.actor ? h('div', null, actorLabel(e), h('span', { class: 'cell-sub' }, `@${e.actor} · ${ROLES[e.actorRole] || e.actorRole}`)) : h('span', { class: 'muted' }, 'System')) },
-        { label: 'What happened', class: 'wrap', render: (e) => { const d = describeEvent(e); return h('div', null, h('span', { class: `evt evt-${d.tone}` }, d.text), h('span', { class: 'cell-sub ref' }, e.action)); } },
+        { label: 'What happened', class: 'wrap', render: (e) => {
+          const d = describeEvent(e); const c = statusChange(e.action);
+          return h('div', null, h('span', { class: `evt evt-${d.tone}` }, d.text),
+            c?.from && h('span', { class: 'transition' }, `${c.subject} status: `, h('span', { class: 'st' }, c.from), h('span', { 'aria-hidden': 'true' }, ' → '), h('span', { class: 'sr-only' }, ' to '), h('span', { class: 'st st-to' }, c.to)),
+            h('span', { class: 'cell-sub ref' }, e.action));
+        } },
         { label: 'Related', render: (e) => subject(e) },
         { label: 'Technical', render: (e) => detail(e) },
       ],
-      rows: res.data,
+      rows: (markDays(res.data), res.data),
       emptyNode: emptyState({ title: 'No events match', body: 'Adjust the filters to widen the search.' }),
     }), res.data.length > 0 && tableFoot(res.page, (p) => { f.page = p; setQuery({ page: p > 1 ? p : "" }); list.reload(); }, 'events')),
   });
 }, { title: 'Audit log', permission: 'audit:read', nav: 'audit' });
+
+// Calendar day in IST (the product's business time zone, see docs/architecture.md "Time").
+const istDay = (iso) => new Date(new Date(iso).getTime() + 330 * 60000).toISOString().slice(0, 10);
+const formatTime = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
+const firstOfDay = new Set();
+function markDays(rows) {
+  firstOfDay.clear();
+  let prev = null;
+  for (const e of rows) { const d = istDay(e.occurredAt); if (d !== prev) firstOfDay.add(e.id); prev = d; }
+}
 
 function subject(e) {
   const links = [];
   if (e.breakId) links.push(h('a', { href: `#/breaks/${e.breakId}` }, `Break #${e.breakId}`));
   if (e.runId) links.push(h('a', { href: `#/runs/${e.runId}` }, `Run #${e.runId}`));
   if (!links.length) return h('span', { class: 'muted' }, e.entityType === 'source_file' && e.entityId ? h('a', { href: `#/sources/${e.entityId}` }, `Source #${e.entityId}`) : `${e.entityType.replace('_', ' ')}${e.entityId ? ` #${e.entityId}` : ''}`);
-  return h('span', { class: 'row', style: undefined }, links.flatMap((l, i) => (i ? [' · ', l] : [l])));
+  return h('span', { class: 'related' }, links);
 }
 
 function detail(e) {

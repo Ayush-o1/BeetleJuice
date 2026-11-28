@@ -28,7 +28,7 @@ const SHOTS = [
   ['breaks.png', 'analyst', '/breaks', { h: 860 }],
   ['break-detail.png', 'analyst', '/breaks/5', { h: 1040 }],
   ['review.png', 'supervisor', '/review', { h: 420 }],
-  ['run.png', 'analyst', '/runs/1', { h: 900 }],
+  ['run.png', 'analyst', '/runs/1', { h: 1150 }],
   ['audit.png', 'auditor', '/audit', { h: 900, after: async (p) => { await p.check('input[type=checkbox]'); await p.waitForTimeout(500); } }],
   ['trace.png', 'analyst', '/trace?reference=PAY-2611-00296', { h: 860 }],
   ['overview-dark.png', 'supervisor', '/', { h: 1000, scheme: 'dark' }],

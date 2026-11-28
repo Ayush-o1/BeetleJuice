@@ -35,3 +35,21 @@ export function describeEvent(e) {
 }
 
 export const actorLabel = (e) => e.actorName || e.actor || null;
+
+// The status change an event records. Only transitions the database's state-machine triggers allow are listed, so
+// each one is implied by the action itself (migrations 0003 and 0004); nothing is inferred from timing.
+const STATUS_CHANGES = {
+  'break.created': ['Break', null, 'open'],
+  'proposal.created': ['Break', 'open', 'awaiting review'],
+  'break.resolved': ['Break', 'awaiting review', 'resolved'],
+  'break.reopened': ['Break', 'awaiting review', 'open'],
+  'proposal.approved': ['Proposal', 'pending', 'approved'],
+  'proposal.rejected': ['Proposal', 'pending', 'rejected'],
+  'run.created': ['Run', null, 'queued'],
+  'run.completed': ['Run', 'running', 'completed'],
+  'run.failed': ['Run', 'running', 'failed'],
+};
+export function statusChange(action) {
+  const c = STATUS_CHANGES[action];
+  return c ? { subject: c[0], from: c[1], to: c[2] } : null;
+}
