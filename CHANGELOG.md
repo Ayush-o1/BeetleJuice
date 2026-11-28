@@ -18,12 +18,14 @@ triggers and audit behaviour are unchanged.
 * **Audit log** grouped by IST day; each state-changing action states its status change (only transitions the
   database triggers allow); related links have 24 px targets.
 
+**Fixed:** loading placeholders carried `aria-label` on a plain `<div>` (not allowed, so screen readers ignored it); they are now `role="status"` regions announcing "Loading…". Found by running axe against the live demo while a table was still loading; a test now does the same.
+
 **Website:** a Live demo entry in the navigation, the new capabilities, refreshed screenshots, `connect-src 'self'`.
 
 **Documentation:** `docs/README.md` index, `docs/workflow.md` (break lifecycle, maker-checker and audit with where each
 rule is enforced), `docs/design-system.md`, the research and the plan.
 
-**Tests:** 231 → 240 (117 unit, 83 integration, 40 browser): value by outcome against stored results, the engine
+**Tests:** 231 → 241 (117 unit, 83 integration, 41 browser): value by outcome against stored results, the engine
 summary and constructed ground truth; the new screens per role and state; axe on them in both themes on desktop and
 phone.
 

@@ -205,7 +205,7 @@ Details, threat model and honest limits: [docs/security.md](docs/security.md).
 
 ## Testing
 
-`npm test` runs **240 tests, all passing at v1.3.0 with none skipped** (Chrome installed): 117 unit, 83 integration against real PostgreSQL, 40 in Chrome. The live deployment is checked separately with `node scripts/smoke-demo.js <url>` (14 end-to-end checks through the public API).
+`npm test` runs **241 tests, all passing at v1.3.0 with none skipped** (Chrome installed): 117 unit, 83 integration against real PostgreSQL, 41 in Chrome. The live deployment is checked separately with `node scripts/smoke-demo.js <url>` (14 end-to-end checks through the public API).
 
 * **Unit:** engine rules and precedence, money and exact fee rounding, dates, CSV parsing, permissions, plus the whole **scenario library**: every scenario at several sizes is run through the real parsers and engine and must reproduce an expectation that was *constructed*, not computed (see [data-scenarios.md](docs/data-scenarios.md)), and engine invariants are checked on that data (one result per record, no silent amount match, order independence).
 * **Integration:** concurrent uploads, runs and reviewer decisions, worker crash recovery, database constraints with the service layer bypassed, every scenario end to end over HTTP, and migrations on an empty database.
