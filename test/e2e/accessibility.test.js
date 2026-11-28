@@ -177,7 +177,7 @@ test('keyboard: the reference search is reachable with "/" and ignores the key w
 test('motion: with prefers-reduced-motion nothing animates or transitions for longer than a frame', async (t) => {
   if (skipReason) return t.skip(skipReason);
   const ctx = await browser.newContext({ reducedMotion: 'reduce' }); const page = await ctx.newPage();
-  await page.goto(app.base);
+  await page.goto(app.base); await page.waitForSelector('.btn');
   const ms = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.btn')); return [parseFloat(s.transitionDuration) * 1000, parseFloat(s.animationDuration) * 1000]; });
   assert.ok(ms[0] <= 1 && ms[1] <= 1, `durations under reduced motion: ${ms}`);
   await ctx.close();
