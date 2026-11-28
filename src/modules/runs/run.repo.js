@@ -32,6 +32,34 @@ async function getRun(db, id) {
   return rows[0] || null;
 }
 
+/**
+ * Where the money in a completed run sits, summed from the stored results (no recomputation). Each figure is the
+ * engine's impact amount for that outcome: the ledger amount for matched and pending items, the amount at issue for
+ * breaks. They are absolute values with different meanings, so they are reported side by side and never added up.
+ * The declared batch figures come from the settlement file's batch summary rows.
+ */
+async function getRunValue(db, run) {
+  const { rows } = await db.query(
+    `SELECT scope, outcome, count(*)::int AS count, COALESCE(sum(impact_paise), 0)::bigint AS paise
+       FROM match_results WHERE run_id = $1 GROUP BY scope, outcome`, [run.id]);
+  const pick = (scope, outcome) => {
+    const r = rows.find((x) => x.scope === scope && x.outcome === outcome);
+    return { count: r ? r.count : 0, paise: r ? r.paise : 0 };
+  };
+  const declared = (await db.query(
+    `SELECT count(*)::int AS batches, COALESCE(sum(declared_gross_paise), 0)::bigint AS gross,
+            COALESCE(sum(declared_fee_paise), 0)::bigint AS fees, COALESCE(sum(declared_payout_paise), 0)::bigint AS payout
+       FROM settlement_batches WHERE source_file_id = $1`, [run.settlementFileId])).rows[0];
+  return {
+    matched: pick('TRANSACTION', 'MATCHED'),
+    pending: pick('TRANSACTION', 'PENDING'),
+    breaks: pick('TRANSACTION', 'BREAK'),
+    batchBreaks: pick('BATCH', 'BREAK'),
+    batchesMatched: pick('BATCH', 'MATCHED').count,
+    declaredBatches: { count: declared.batches, grossPaise: declared.gross, feesPaise: declared.fees, payoutPaise: declared.payout },
+  };
+}
+
 async function listRuns(db, { status, limit, offset }) {
   const params = status ? [status] : [];
   const where = status ? 'WHERE r.status = $1' : '';
@@ -95,4 +123,4 @@ async function createBreaks(db, runId) {
   return rows;
 }
 
-module.exports = { insertQueued, findActiveByFingerprint, getRun, listRuns, loadEngineInput, insertResults, createBreaks };
+module.exports = { insertQueued, findActiveByFingerprint, getRun, listRuns, loadEngineInput, insertResults, createBreaks, getRunValue };

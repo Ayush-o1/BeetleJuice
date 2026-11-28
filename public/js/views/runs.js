@@ -5,6 +5,7 @@ import { asyncRegion, pageHead, panel, figures, figure, kv, button, badge, runBa
 import { formatDateTime, formatDate, formatInt, formatPaise, shortHash, ageLabel, OUTCOMES, BREAK_TYPES } from '../format.js';
 import { icon } from '../icons.js';
 import { can } from '../shell.js';
+import { positionPanel } from '../position.js';
 
 const ACTIVE = new Set(['queued', 'running']);
 
@@ -140,6 +141,7 @@ function renderRun(run, view, justFinished) {
       figure('Transaction breaks', formatInt(s.breaks), 'Ledger or settlement line', s.breaks ? 'is-bad' : ''),
       figure('Batch breaks', formatInt(s.batchesBroken), `of ${formatInt(s.inputs.settlementBatches)} batches`, s.batchesBroken ? 'is-bad' : ''),
       figure('Amount at issue', formatPaise(s.breakImpactPaise), 'Across all breaks')));
+    if (run.valueByOutcome) nodes.push(panel('Reconciliation position', positionPanel(run), { sub: 'where the money in this run sits', flush: false }));
     nodes.push(h('div', { class: 'main-grid' }, summaryByType(s), configPanel(run)));
     nodes.push(resultsPanel(run, view));
   } else {

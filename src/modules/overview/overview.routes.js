@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { requirePermission } = require('../../middleware/auth');
+const runRepo = require('../runs/run.repo');
 
 /** Every figure here is computed from persisted rows at request time — nothing is hard-coded. */
 function overviewRoutes(ctx) {
@@ -12,7 +13,7 @@ function overviewRoutes(ctx) {
     const [files, runs, latest, byType, totals, review, mine, ageing, activity, failed] = await Promise.all([
       pool.query("SELECT kind, count(*)::int AS n, max(uploaded_at) AS \"lastUploadedAt\" FROM source_files GROUP BY kind"),
       pool.query("SELECT status, count(*)::int AS n FROM reconciliation_runs GROUP BY status"),
-      pool.query(`SELECT r.id, r.as_of_date AS "asOfDate", r.finished_at AS "finishedAt", r.summary,
+      pool.query(`SELECT r.id, r.as_of_date AS "asOfDate", r.finished_at AS "finishedAt", r.summary, r.settlement_file_id AS "settlementFileId",
                          lf.original_filename AS "ledgerFilename", sf.original_filename AS "settlementFilename"
                     FROM reconciliation_runs r JOIN source_files lf ON lf.id = r.ledger_file_id JOIN source_files sf ON sf.id = r.settlement_file_id
                    WHERE r.status = 'completed' ORDER BY r.finished_at DESC, r.id DESC LIMIT 1`),
@@ -47,13 +48,18 @@ function overviewRoutes(ctx) {
                    WHERE r.status = 'failed' AND r.finished_at > now() - interval '7 days' ORDER BY r.finished_at DESC LIMIT 3`),
     ]);
     const buckets = Object.fromEntries(ageing.rows.map((r) => [r.bucket, r]));
+    const latestRun = latest.rows[0] || null;
+    if (latestRun) {
+      latestRun.valueByOutcome = await runRepo.getRunValue(pool, latestRun);
+      delete latestRun.settlementFileId;
+    }
     const kinds = Object.fromEntries(files.rows.map((r) => [r.kind, r]));
     const runCounts = Object.fromEntries(runs.rows.map((r) => [r.status, r.n]));
     res.json({
       data: {
         sources: { ledgerFiles: kinds.ledger?.n ?? 0, settlementFiles: kinds.settlement?.n ?? 0 },
         runs: { queued: runCounts.queued ?? 0, running: runCounts.running ?? 0, completed: runCounts.completed ?? 0, failed: runCounts.failed ?? 0 },
-        latestRun: latest.rows[0] || null,
+        latestRun,
         breaks: { ...totals.rows[0], byType: byType.rows },
         ageing: ['d0_1', 'd2_3', 'd4_7', 'd8_plus'].map((k) => ({ bucket: k, count: buckets[k]?.count ?? 0, impactPaise: buckets[k]?.impactPaise ?? 0 })),
         recentActivity: activity.rows,
